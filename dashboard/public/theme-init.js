@@ -11,7 +11,7 @@
     document.documentElement.setAttribute("data-theme", theme);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", theme === "dark" ? "#090D16" : "#F4F7FB");
+      meta.setAttribute("content", theme === "dark" ? "#0A0A0A" : "#F6F4EE");
     }
   } catch (_e) {}
 })();

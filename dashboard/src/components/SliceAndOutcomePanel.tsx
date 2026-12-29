@@ -41,12 +41,13 @@ const SLICE_ORDER: readonly SliceName[] = [
   "abstention",
 ];
 
-const METRIC_OPTIONS: ReadonlyArray<{ value: SliceMetricKey; label: string }> = [
-  { value: "exact_call_match_pct", label: "Metric: Exact Call Match (%)" },
-  { value: "schema_valid_pct", label: "Metric: Strict Schema Valid (%)" },
-  { value: "tool_selection_acc_pct", label: "Metric: Tool Selection Acc (%)" },
-  { value: "arg_micro_f1_pct", label: "Metric: Argument Micro-F1 (%)" },
-];
+const METRIC_OPTIONS: ReadonlyArray<{ value: SliceMetricKey; label: string }> =
+  [
+    { value: "exact_call_match_pct", label: "Metric: Exact Call Match (%)" },
+    { value: "schema_valid_pct", label: "Metric: Strict Schema Valid (%)" },
+    { value: "tool_selection_acc_pct", label: "Metric: Tool Selection Acc (%)" },
+    { value: "arg_micro_f1_pct", label: "Metric: Argument Micro-F1 (%)" },
+  ];
 
 interface SliceChartRow {
   sliceKey: SliceName;
@@ -69,7 +70,7 @@ interface SliceChartTooltipProps {
 
 function formatSliceMetricCell(
   metric: SliceMetricKey,
-  val: number | null | undefined
+  val: number | null | undefined,
 ): string {
   if (val === null || val === undefined || !Number.isFinite(val)) {
     return "N/A (0 expected args)";
@@ -102,25 +103,14 @@ function SliceChartTooltip({
   }
 
   return (
-    <div
-      className="tabular-nums"
-      style={{
-        backgroundColor: "var(--bg-panel)",
-        border: "1px solid var(--border-control)",
-        borderRadius: "6px",
-        padding: "0.5rem 0.65rem",
-        fontFamily: "var(--font-mono)",
-        fontSize: "0.75rem",
-        color: "var(--text-primary)",
-      }}
-    >
+    <div className="neopop-tooltip tabular-nums">
       <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
         {`${row.sliceLabel} (n=${row.sampleCount})`}
       </div>
-      <div style={{ color: "var(--text-secondary)" }}>
+      <div style={{ color: "var(--chart-series-base)" }}>
         {`Base: ${formatSliceMetricCell(metric, row.base)}`}
       </div>
-      <div style={{ color: "var(--accent-qlora)" }}>
+      <div style={{ color: "var(--chart-series-finetuned)" }}>
         {`Fine-Tuned: ${formatSliceMetricCell(metric, row.finetuned)}`}
       </div>
       <div style={{ color: "var(--text-muted)" }}>
@@ -138,7 +128,7 @@ export function SliceAndOutcomePanel({
   onSelectOutcome,
 }: SliceAndOutcomePanelProps) {
   const [selectedMetric, setSelectedMetric] = useState<SliceMetricKey>(
-    "exact_call_match_pct"
+    "exact_call_match_pct",
   );
 
   const sliceRows = useMemo<SliceChartRow[]>(() => {
@@ -187,19 +177,19 @@ export function SliceAndOutcomePanel({
     },
   ];
 
-  const countsBreakdown = SLICE_ORDER.map(
-    (s) => bySlice[s].sample_count
-  ).join(" / ");
+  const countsBreakdown = SLICE_ORDER.map((s) => bySlice[s].sample_count).join(
+    " / ",
+  );
 
   return (
     <article className="panel" aria-labelledby="slice-panel-heading">
       <div className="panel-header">
         <div>
-          <h2 id="slice-panel-heading" className="panel-title">
-            4-Slice Performance &amp; Outcome Transitions
+          <h2 id="slice-panel-heading" className="panel-title-serif">
+            Stratified 4-slice accuracy.
           </h2>
           <p className="panel-subtitle tabular-nums">
-            {`Stratified held-out breakdown (${countsBreakdown} = ${formatInt(totalSamples)} samples)`}
+            {`Held-out distribution (${countsBreakdown} = ${formatInt(totalSamples)} samples)`}
           </p>
         </div>
 
@@ -245,7 +235,7 @@ export function SliceAndOutcomePanel({
             <XAxis
               dataKey="sliceKey"
               tick={{
-                fill: "var(--text-secondary)",
+                fill: "var(--chart-axis-tick)",
                 fontSize: 10,
                 fontFamily: "var(--font-mono)",
               }}
@@ -254,7 +244,7 @@ export function SliceAndOutcomePanel({
             <YAxis
               domain={[0, 100]}
               tick={{
-                fill: "var(--text-muted)",
+                fill: "var(--chart-axis-tick)",
                 fontSize: 10,
                 fontFamily: "var(--font-mono)",
               }}
@@ -262,21 +252,19 @@ export function SliceAndOutcomePanel({
               stroke="var(--divider-subtle)"
               width={44}
             />
-            <Tooltip
-              content={<SliceChartTooltip metric={selectedMetric} />}
-            />
+            <Tooltip content={<SliceChartTooltip metric={selectedMetric} />} />
             <Bar
               dataKey="base"
               name="Base"
-              fill="var(--accent-base)"
-              radius={[3, 3, 0, 0]}
+              fill="var(--chart-series-base)"
+              radius={[2, 2, 0, 0]}
               isAnimationActive={false}
             />
             <Bar
               dataKey="finetuned"
               name="Fine-Tuned"
-              fill="var(--accent-qlora)"
-              radius={[3, 3, 0, 0]}
+              fill="var(--chart-series-finetuned)"
+              radius={[2, 2, 0, 0]}
               isAnimationActive={false}
             />
           </BarChart>
@@ -304,7 +292,12 @@ export function SliceAndOutcomePanel({
                     {row.sliceKey}
                   </span>
                   {row.sliceLabel !== row.sliceKey ? (
-                    <span style={{ color: "var(--text-secondary)", marginLeft: "0.35rem" }}>
+                    <span
+                      style={{
+                        color: "var(--text-secondary)",
+                        marginLeft: "0.35rem",
+                      }}
+                    >
                       {`(${row.sliceLabel})`}
                     </span>
                   ) : null}{" "}
@@ -336,9 +329,7 @@ export function SliceAndOutcomePanel({
               className="outcome-btn"
               data-outcome-key={item.key}
               aria-pressed={isSelected}
-              onClick={() =>
-                onSelectOutcome(isSelected ? "all" : item.key)
-              }
+              onClick={() => onSelectOutcome(isSelected ? "all" : item.key)}
             >
               <span className={item.badgeClass}>
                 {item.icon}

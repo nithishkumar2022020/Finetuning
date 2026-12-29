@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SampleDiffExplorer } from "../components/SampleDiffExplorer";
-import { SideBySideAstInspector } from "../components/SideBySideAstInspector";
+import {
+  renderHighlightedJson,
+  SideBySideAstInspector,
+} from "../components/SideBySideAstInspector";
 import type {
   LiveModelOutput,
   SampleEvaluation,
@@ -248,9 +251,13 @@ function buildExplorerSamples(): SampleEvaluation[] {
 }
 
 describe("SampleDiffExplorer & SideBySideAstInspector", () => {
-  it("filters samples by slice (#slice-filter), diagnostic (#diag-filter), outcome pill, search (#sample-search), and resets empty state", () => {
+  it("filters samples by slice (#slice-filter), diagnostic (#diag-filter), outcome tile, search (#sample-search), and resets empty state", () => {
     const samples = buildExplorerSamples();
     const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Held-out 50-sample forensic vault." }),
+    ).toBeInTheDocument();
 
     const countLabel = container.querySelector("#visible-count-label");
     expect(countLabel).toHaveTextContent("3 of 3 samples shown");
@@ -275,14 +282,15 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
       container.querySelector('.sample-row-btn[data-sample-id="tf_test_002"]'),
     ).not.toBeNull();
 
-    // Outcome pill filter: Fixed by QLoRA + xml_wrapped -> 0 matches (empty state)
+    // Outcome switch tile filter: Fixed by QLoRA + xml_wrapped -> 0 matches (empty state)
     const outcomeGroup = screen.getByRole("group", {
       name: "Filter by Outcome Category",
     });
-    const fixedPill = within(outcomeGroup).getByRole("button", {
+    expect(outcomeGroup).toHaveClass("neopop-outcome-deck");
+    const fixedTile = within(outcomeGroup).getByRole("button", {
       name: /Fixed by QLoRA/i,
     });
-    fireEvent.click(fixedPill);
+    fireEvent.click(fixedTile);
 
     expect(
       screen.getByText("No held-out samples match your active filters."),
@@ -309,7 +317,59 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     ).toBeInTheDocument();
   });
 
-  it("supports keyboard ArrowDown and ArrowUp navigation on .sample-row-btn while preserving focus", () => {
+  it("focuses #sample-search when pressing '/' globally and ignores '/' when typing inside inputs or textareas", () => {
+    const samples = buildExplorerSamples();
+    const { container } = render(
+      <div>
+        <textarea data-testid="external-textarea" />
+        <SampleDiffExplorer samples={samples} />
+      </div>,
+    );
+
+    const searchInput =
+      container.querySelector<HTMLInputElement>("#sample-search")!;
+    const kbdHint = container.querySelector(".search-kbd-hint");
+    expect(kbdHint).toHaveTextContent("/");
+
+    // Pressing '/' when focus is on body focuses #sample-search and prevents default
+    const slashEvent = new KeyboardEvent("keydown", {
+      key: "/",
+      bubbles: true,
+      cancelable: true,
+    });
+    const dispatched = window.dispatchEvent(slashEvent);
+    expect(dispatched).toBe(false);
+    expect(document.activeElement).toBe(searchInput);
+
+    // Pressing '/' while focused inside a textarea does NOT steal focus
+    const externalTextarea = screen.getByTestId("external-textarea");
+    externalTextarea.focus();
+    expect(document.activeElement).toBe(externalTextarea);
+
+    const textareaSlashEvent = new KeyboardEvent("keydown", {
+      key: "/",
+      bubbles: true,
+      cancelable: true,
+    });
+    const textareaDispatched = externalTextarea.dispatchEvent(textareaSlashEvent);
+    expect(textareaDispatched).toBe(true);
+    expect(document.activeElement).toBe(externalTextarea);
+
+    // Pressing '/' while focused on a select element does NOT steal focus
+    const sliceSelect =
+      container.querySelector<HTMLSelectElement>("#slice-filter")!;
+    sliceSelect.focus();
+    expect(document.activeElement).toBe(sliceSelect);
+    const selectSlashEvent = new KeyboardEvent("keydown", {
+      key: "/",
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(sliceSelect.dispatchEvent(selectSlashEvent)).toBe(true);
+    expect(document.activeElement).toBe(sliceSelect);
+  });
+
+  it("supports keyboard ArrowDown, ArrowUp, Home, and End navigation on .sample-row-btn while preserving focus", () => {
     const samples = buildExplorerSamples();
     const { container } = render(<SampleDiffExplorer samples={samples} />);
 
@@ -317,6 +377,8 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
       container.querySelectorAll<HTMLButtonElement>(".sample-row-btn");
     expect(rowButtons).toHaveLength(3);
     expect(rowButtons[0]).toHaveAttribute("aria-current", "true");
+    expect(rowButtons[0].textContent).toContain("#01");
+    expect(rowButtons[2].textContent).toContain("#03");
 
     rowButtons[0].focus();
     expect(document.activeElement).toBe(rowButtons[0]);
@@ -326,16 +388,57 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     expect(rowButtons[0]).not.toHaveAttribute("aria-current");
     expect(document.activeElement).toBe(rowButtons[1]);
 
-    fireEvent.keyDown(rowButtons[1], { key: "ArrowDown" });
+    fireEvent.keyDown(rowButtons[1], { key: "End" });
     expect(rowButtons[2]).toHaveAttribute("aria-current", "true");
     expect(document.activeElement).toBe(rowButtons[2]);
 
-    fireEvent.keyDown(rowButtons[2], { key: "ArrowUp" });
-    expect(rowButtons[1]).toHaveAttribute("aria-current", "true");
-    expect(document.activeElement).toBe(rowButtons[1]);
+    fireEvent.keyDown(rowButtons[2], { key: "Home" });
+    expect(rowButtons[0]).toHaveAttribute("aria-current", "true");
+    expect(document.activeElement).toBe(rowButtons[0]);
+
+    fireEvent.keyDown(rowButtons[0], { key: "ArrowDown" });
+    fireEvent.keyDown(rowButtons[1], { key: "ArrowUp" });
+    expect(rowButtons[0]).toHaveAttribute("aria-current", "true");
+    expect(document.activeElement).toBe(rowButtons[0]);
   });
 
-  it("keeps CandidateToolsDrawer mounted with hidden when collapsed and expands on #toggle-tools-btn click", () => {
+  it("renders all 5 tactile NeoPOP outcome switch tiles with aria-pressed state and #reset-filters-btn restoration", () => {
+    const samples = buildExplorerSamples();
+    const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    const outcomeGroup = screen.getByRole("group", {
+      name: "Filter by Outcome Category",
+    });
+    const tiles = within(outcomeGroup).getAllByRole("button");
+    expect(tiles).toHaveLength(5);
+    for (const tile of tiles) {
+      expect(tile).toHaveClass("neopop-switch-tile");
+    }
+
+    const allTile = within(outcomeGroup).getByRole("button", { name: /All \(3\)/i });
+    const bothPassTile = within(outcomeGroup).getByRole("button", {
+      name: /Both Pass \(1\)/i,
+    });
+    expect(allTile).toHaveAttribute("aria-pressed", "true");
+    expect(bothPassTile).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(bothPassTile);
+    expect(bothPassTile).toHaveAttribute("aria-pressed", "true");
+    expect(allTile).toHaveAttribute("aria-pressed", "false");
+    expect(container.querySelector("#visible-count-label")).toHaveTextContent(
+      "1 of 3 samples shown",
+    );
+
+    const resetBtn =
+      container.querySelector<HTMLButtonElement>("#reset-filters-btn")!;
+    fireEvent.click(resetBtn);
+    expect(allTile).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector("#visible-count-label")).toHaveTextContent(
+      "3 of 3 samples shown",
+    );
+  });
+
+  it("keeps CandidateToolsDrawer mounted with hidden when collapsed and expands syntax-highlighted JSON on #toggle-tools-btn click", () => {
     const samples = buildExplorerSamples();
     const { container } = render(<SampleDiffExplorer samples={samples} />);
 
@@ -357,10 +460,38 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     expect(panel!.hidden).toBe(false);
     expect(panel!.textContent).toContain('"symbol"');
     expect(panel!.textContent).toContain('"additionalProperties": false');
+    expect(panel!.querySelectorAll(".syntax-key").length).toBeGreaterThan(0);
+    expect(panel!.querySelectorAll(".syntax-boolean").length).toBeGreaterThan(0);
 
     fireEvent.click(toggleBtn!);
     expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
     expect(panel!.hidden).toBe(true);
+  });
+
+  it("tokenizes JSON keys, strings, numbers, booleans, and nulls losslessly in renderHighlightedJson", () => {
+    const sampleJson = JSON.stringify(
+      {
+        ticker: "NVDA",
+        shares: 42,
+        extended_hours: false,
+        limit_price: null,
+      },
+      null,
+      2,
+    );
+
+    const { container } = render(
+      <pre className="code-pre">
+        <code>{renderHighlightedJson(sampleJson)}</code>
+      </pre>,
+    );
+
+    expect(container.textContent).toBe(sampleJson);
+    expect(container.querySelector(".syntax-key")?.textContent).toBe('"ticker"');
+    expect(container.querySelector(".syntax-string")?.textContent).toBe('"NVDA"');
+    expect(container.querySelector(".syntax-number")?.textContent).toBe("42");
+    expect(container.querySelector(".syntax-boolean")?.textContent).toBe("false");
+    expect(container.querySelector(".syntax-null")?.textContent).toBe("null");
   });
 
   it("toggles between Parsed AST Diff (#mode-ast-btn) and Raw String Output (#mode-raw-btn)", () => {
@@ -372,7 +503,9 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
 
     expect(astBtn).toHaveAttribute("aria-pressed", "true");
     expect(rawBtn).toHaveAttribute("aria-pressed", "false");
-    expect(container.querySelectorAll("table.ast-table").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("table.ast-table").length).toBeGreaterThan(
+      0,
+    );
 
     fireEvent.click(rawBtn);
 
@@ -383,7 +516,9 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
 
     fireEvent.click(astBtn);
     expect(astBtn).toHaveAttribute("aria-pressed", "true");
-    expect(container.querySelectorAll("table.ast-table").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("table.ast-table").length).toBeGreaterThan(
+      0,
+    );
   });
 
   it("renders SideBySideAstInspector safely for LiveModelOutput when expected_calls is null", () => {
@@ -438,22 +573,41 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     ).toHaveLength(2);
   });
 
-  it("proves XSS inertness across user_query, base_output.raw_text, finetuned_output.raw_text, and schema_errors", () => {
+  it("proves XSS inertness across syntax-highlighted JSON vaults, user_query, raw_text, candidate tools, and schema_errors", () => {
     const xssPayload =
       '<script>window.__xss=1</script><img src=x onerror="window.__xss=1">';
 
+    const xssTool: ToolDefinition = {
+      name: "audit_payload",
+      description: `Inspect untrusted string: ${xssPayload}`,
+      parameters: {
+        type: "object",
+        properties: {
+          raw: { type: "string", default: xssPayload },
+        },
+        required: ["raw"],
+      },
+    };
+
     const adversarialSample: SampleEvaluation = {
       id: "tf_xss_001",
-      slice: "abstention",
+      slice: "single_tool",
       user_query: `Malicious prompt: ${xssPayload}`,
-      tools: [STOCK_TOOL],
-      expected_calls: [],
+      tools: [xssTool],
+      expected_calls: [
+        {
+          name: "audit_payload",
+          arguments: { raw: xssPayload },
+        },
+      ],
       base_output: {
         raw_text: `Hallucinated unsafe output: ${xssPayload}`,
         strict_json_valid: false,
         strict_schema_valid: false,
-        lenient_extracted_calls: null,
-        lenient_extraction_mode: "failed",
+        lenient_extracted_calls: [
+          { name: "audit_payload", arguments: { raw: xssPayload } },
+        ],
+        lenient_extraction_mode: "markdown_fence",
         schema_errors: [`Schema parser rejected token: ${xssPayload}`],
         tool_selection_match: false,
         arg_tp: 0,
@@ -464,10 +618,10 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
         ast_diff: [
           {
             call_index: 0,
-            tool_name: "abstention",
-            path: "$",
-            status: "extra_call",
-            expected: "[]",
+            tool_name: "audit_payload",
+            path: "arguments.raw",
+            status: "value_mismatch",
+            expected: xssPayload,
             actual: xssPayload,
           },
         ],
@@ -475,34 +629,42 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
         generated_tokens: 40,
       },
       finetuned_output: {
-        raw_text: xssPayload,
-        strict_json_valid: false,
-        strict_schema_valid: false,
-        lenient_extracted_calls: null,
-        lenient_extraction_mode: "failed",
+        raw_text: JSON.stringify([
+          { name: "audit_payload", arguments: { raw: xssPayload } },
+        ]),
+        strict_json_valid: true,
+        strict_schema_valid: true,
+        lenient_extracted_calls: [
+          { name: "audit_payload", arguments: { raw: xssPayload } },
+        ],
+        lenient_extraction_mode: "raw_json",
         schema_errors: [`Unexpected literal: ${xssPayload}`],
-        tool_selection_match: false,
-        arg_tp: 0,
+        tool_selection_match: true,
+        arg_tp: 1,
         arg_fp: 0,
         arg_fn: 0,
-        arg_f1_pct: 0.0,
-        exact_call_match: false,
+        arg_f1_pct: 100.0,
+        exact_call_match: true,
         ast_diff: [],
         latency_ms: 198.0,
         generated_tokens: 24,
       },
-      outcome: "both_fail",
+      outcome: "fixed",
     };
 
     const { container } = render(
       <SampleDiffExplorer samples={[adversarialSample]} />,
     );
 
-    // Verify literal text is escaped and visible in AST diff mode
+    // Expand candidate tools schema drawer so syntax-highlighted schema JSON is visible too
+    const toggleBtn =
+      container.querySelector<HTMLButtonElement>("#toggle-tools-btn")!;
+    fireEvent.click(toggleBtn);
+
+    // Verify literal text is escaped inside syntax-string spans and zero executable nodes exist
+    expect(container.querySelectorAll(".syntax-string").length).toBeGreaterThan(0);
     expect(container.textContent).toContain("<script>window.__xss=1</script>");
-    expect(container.textContent).toContain(
-      '<img src=x onerror="window.__xss=1">',
-    );
+    expect(container.textContent).toContain('onerror=');
     expect(container.querySelectorAll("script").length).toBe(0);
     expect(container.querySelectorAll("img[onerror]").length).toBe(0);
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();

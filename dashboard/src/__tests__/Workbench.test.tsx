@@ -1,6 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { WorkbenchErrorBoundary } from "../components/WorkbenchErrorBoundary";
 import type {
   BenchmarkReport,
   SampleEvaluation,
@@ -20,7 +27,8 @@ export function makeSampleFixture(
     tools: [
       {
         name: "get_equity_fundamentals",
-        description: "Retrieve quarterly or annual financial metrics for a ticker.",
+        description:
+          "Retrieve quarterly or annual financial metrics for a ticker.",
         parameters: {
           type: "object",
           properties: {
@@ -495,6 +503,57 @@ describe("Workbench <App /> integration", () => {
     expect(copyBtn!.textContent).toContain("Copied 64-hex SHA-256!");
   });
 
+  it("renders CRED Hero Scoreboard Plinth and TopCommandBar navigation jump rail cleanly", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const heroStage = container.querySelector<HTMLElement>(
+      "#hero-overview.cred-hero-stage",
+    );
+    expect(heroStage).not.toBeNull();
+    expect(
+      within(heroStage!).getByRole("heading", {
+        name: /Crafted for deterministic tool calling\./i,
+      }),
+    ).toBeInTheDocument();
+
+    const scoreboard = screen.getByRole("complementary", {
+      name: "Base vs ToolForge QLoRA Scoreboard",
+    });
+    expect(scoreboard).toHaveClass("neopop-scoreboard-plinth");
+    expect(within(scoreboard).getByText("96.0%")).toBeInTheDocument();
+    expect(within(scoreboard).getByText("+52.0 pp")).toBeInTheDocument();
+    expect(within(scoreboard).getByText("57.09 MiB")).toBeInTheDocument();
+
+    const navRail = screen.getByRole("navigation", {
+      name: "Workbench Sections",
+    });
+    expect(navRail).toHaveClass("nav-jump-rail");
+    expect(within(navRail).getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "href",
+      "#hero-overview",
+    );
+    expect(
+      within(navRail).getByRole("link", { name: "Convergence" }),
+    ).toHaveAttribute("href", "#convergence-deck");
+    expect(
+      within(navRail).getByRole("link", { name: "Forensic 50" }),
+    ).toHaveAttribute("href", "#forensic-50");
+
+    const gpuBridgeJumpBtn = within(navRail).getByRole("button", {
+      name: "GPU Bridge",
+    });
+    const dialog =
+      container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
+    expect(dialog.open).toBe(false);
+    fireEvent.click(gpuBridgeJumpBtn);
+    expect(dialog.open).toBe(true);
+  });
+
   it("renders all 6 KPI Delta Strip cards including LoRA trainable params 29,933,568", () => {
     const report = makeBenchmarkReportFixture(false);
     const metrics = makeTrainingMetricsFixture(false);
@@ -561,7 +620,7 @@ describe("Workbench <App /> integration", () => {
     expect(abstentionRow!.textContent).not.toContain("NaN%");
   });
 
-  it("toggles data-theme, <meta name='theme-color'>, and localStorage 'toolforge-theme' when clicking #theme-toggle-btn", () => {
+  it("toggles data-theme, <meta name='theme-color'> (#0A0A0A / #F6F4EE), and localStorage 'toolforge-theme' when clicking #theme-toggle-btn", () => {
     const report = makeBenchmarkReportFixture(false);
     const metrics = makeTrainingMetricsFixture(false);
 
@@ -574,7 +633,7 @@ describe("Workbench <App /> integration", () => {
     );
     expect(metaTheme).not.toBeNull();
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(metaTheme!.getAttribute("content")).toBe("#090D16");
+    expect(metaTheme!.getAttribute("content")).toBe("#0A0A0A");
     expect(window.localStorage.getItem("toolforge-theme")).toBe("dark");
 
     const toggleBtn =
@@ -584,13 +643,13 @@ describe("Workbench <App /> integration", () => {
     fireEvent.click(toggleBtn!);
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(metaTheme!.getAttribute("content")).toBe("#F4F7FB");
+    expect(metaTheme!.getAttribute("content")).toBe("#F6F4EE");
     expect(window.localStorage.getItem("toolforge-theme")).toBe("light");
 
     fireEvent.click(toggleBtn!);
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(metaTheme!.getAttribute("content")).toBe("#090D16");
+    expect(metaTheme!.getAttribute("content")).toBe("#0A0A0A");
     expect(window.localStorage.getItem("toolforge-theme")).toBe("dark");
   });
 
@@ -644,8 +703,73 @@ describe("Workbench <App /> integration", () => {
 
     fireEvent.click(openBtn!);
     expect(dialog!.open).toBe(true);
+    expect(container.querySelector(".garage-ticket")).not.toBeNull();
 
     fireEvent.click(closeBtn!);
     expect(dialog!.open).toBe(false);
+  });
+
+  it("loads the selected sample preset into LiveGpuPlaygroundDrawer when clicking 'Test in Live Playground'", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const testInLiveBtn = screen.getByRole("button", {
+      name: /Test in Live Playground/i,
+    });
+    fireEvent.click(testInLiveBtn);
+
+    const dialog =
+      container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
+    expect(dialog.open).toBe(true);
+
+    const presetSelect = container.querySelector<HTMLSelectElement>(
+      "#live-preset-select",
+    )!;
+    const queryTextarea =
+      container.querySelector<HTMLTextAreaElement>("#live-query-input")!;
+    expect(presetSelect.value).toBe("tf_test_001");
+    expect(queryTextarea.value).toBe(
+      "Fetch Q3 quarterly revenue and EPS for NVDA.",
+    );
+  });
+
+  it("recovers from runtime rendering errors via WorkbenchErrorBoundary", () => {
+    const consoleSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    let shouldThrow = true;
+
+    function FlakyChild() {
+      if (shouldThrow) {
+        throw new Error("Synthetic child component crash");
+      }
+      return <div data-testid="recovered-child">Recovered cleanly</div>;
+    }
+
+    render(
+      <WorkbenchErrorBoundary>
+        <FlakyChild />
+      </WorkbenchErrorBoundary>,
+    );
+
+    const alertCard = screen.getByRole("alert");
+    expect(
+      within(alertCard).getByText("Benchmark Telemetry Load Failure"),
+    ).toBeInTheDocument();
+    expect(alertCard.textContent).toContain("Synthetic child component crash");
+
+    shouldThrow = false;
+    fireEvent.click(
+      within(alertCard).getByRole("button", { name: /Retry Telemetry Fetch/i }),
+    );
+
+    expect(screen.getByTestId("recovered-child")).toHaveTextContent(
+      "Recovered cleanly",
+    );
+    consoleSpy.mockRestore();
   });
 });

@@ -24,8 +24,15 @@ interface KpiCardDescriptor {
   deltaTone: DeltaTone;
   subLeft: string;
   subRight: string;
+  railPct: number;
+  railTone?: "mint" | "brass";
   highlight?: boolean;
   isLatency?: boolean;
+}
+
+function clampRailPct(val: number): number {
+  if (!Number.isFinite(val)) return 0;
+  return Math.max(4, Math.min(100, val));
 }
 
 function getHigherBetterTone(delta: number): DeltaTone {
@@ -56,6 +63,13 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
   const { base, finetuned, deltas } = summary;
   const { lora_config } = metrics;
 
+  const latencyCeiling = Math.max(
+    base.latency_p95_ms,
+    finetuned.latency_p95_ms,
+    1,
+  );
+  const t4VramBudgetMb = 15_360;
+
   const cards: KpiCardDescriptor[] = [
     {
       id: "schema-validity",
@@ -65,6 +79,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
       deltaTone: getHigherBetterTone(deltas.schema_valid_pct),
       subLeft: `Base: ${formatPct(base.schema_valid_pct)}`,
       subRight: `Raw JSON: ${formatPct(finetuned.strict_json_valid_pct)}`,
+      railPct: clampRailPct(finetuned.schema_valid_pct),
+      railTone: "mint",
       highlight: true,
     },
     {
@@ -75,6 +91,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
       deltaTone: getHigherBetterTone(deltas.exact_call_match_pct),
       subLeft: `Base: ${formatPct(base.exact_call_match_pct)}`,
       subRight: `Strict EM: ${formatPct(finetuned.strict_exact_call_match_pct)}`,
+      railPct: clampRailPct(finetuned.exact_call_match_pct),
+      railTone: "mint",
       highlight: true,
     },
     {
@@ -85,6 +103,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
       deltaTone: getHigherBetterTone(deltas.arg_micro_f1_pct),
       subLeft: `Base: ${formatPct(base.arg_micro_f1_pct)}`,
       subRight: `P: ${formatPct(finetuned.arg_micro_precision_pct)} \u00b7 R: ${formatPct(finetuned.arg_micro_recall_pct)}`,
+      railPct: clampRailPct(finetuned.arg_micro_f1_pct),
+      railTone: "mint",
     },
     {
       id: "abstention-specificity",
@@ -94,15 +114,22 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
       deltaTone: getHigherBetterTone(deltas.abstention_acc_pct),
       subLeft: `Base: ${formatPct(base.abstention_acc_pct)}`,
       subRight: `Tool Sel: ${formatPct(finetuned.tool_selection_acc_pct)}`,
+      railPct: clampRailPct(finetuned.abstention_acc_pct),
+      railTone: "mint",
     },
     {
       id: "latency-p50-p95",
       label: "p50 / p95 Latency",
       primaryValue: formatMs(finetuned.latency_p50_ms),
       deltaLabel: formatSignedMs(deltas.latency_p50_ms),
-      deltaTone: getLatencyDeltaTone(base.latency_p50_ms, deltas.latency_p50_ms),
+      deltaTone: getLatencyDeltaTone(
+        base.latency_p50_ms,
+        deltas.latency_p50_ms,
+      ),
       subLeft: `p95: ${formatMs(finetuned.latency_p95_ms)}`,
       subRight: `${finetuned.tokens_per_sec.toFixed(1)} tok/s`,
+      railPct: clampRailPct((finetuned.latency_p50_ms / latencyCeiling) * 100),
+      railTone: "brass",
       isLatency: true,
     },
     {
@@ -113,14 +140,25 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
       deltaTone: "neutral",
       subLeft: `Train: ${formatVramMb(metrics.peak_train_vram_mb)}`,
       subRight: `${formatInt(lora_config.trainable_params)} params (${lora_config.trainable_pct.toFixed(2)}%)`,
+      railPct: clampRailPct((finetuned.peak_vram_mb / t4VramBudgetMb) * 100),
+      railTone: "brass",
     },
   ];
 
   return (
     <section aria-labelledby="kpi-heading">
-      <h2 id="kpi-heading" className="sr-only">
-        Summary Benchmark KPIs
-      </h2>
+      <div className="section-head-row">
+        <div>
+          <h2 id="kpi-heading" className="section-display-title">
+            Summary benchmark telemetry.
+          </h2>
+          <p className="section-display-note">
+            Closed-schema accuracy, latency, and adapter memory footprint across
+            the held-out 50-sample suite.
+          </p>
+        </div>
+      </div>
+
       <div className="kpi-grid" id="kpi-strip">
         {cards.map((card) => (
           <article
@@ -141,6 +179,16 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
               <span className={getDeltaPillClass(card.deltaTone)}>
                 {card.deltaLabel}
               </span>
+            </div>
+
+            <div className="kpi-micro-rail" aria-hidden="true">
+              <div
+                className={
+                  "kpi-micro-fill" +
+                  (card.railTone === "brass" ? " brass" : "")
+                }
+                style={{ width: `${card.railPct}%` }}
+              />
             </div>
 
             <div className="kpi-sub tabular-nums">

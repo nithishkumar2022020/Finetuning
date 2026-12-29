@@ -97,18 +97,24 @@ describe("validateBridgeUrl", () => {
     ],
     ["http://localhost:8000", "http://localhost:8000"],
     ["http://127.0.0.1:8000", "http://127.0.0.1:8000"],
-    ["  https://abc-def.trycloudflare.com/  ", "https://abc-def.trycloudflare.com"],
+    [
+      "  https://abc-def.trycloudflare.com/  ",
+      "https://abc-def.trycloudflare.com",
+    ],
     ["http://localhost:8000/", "http://localhost:8000"],
     ["http://127.0.0.1:8000/", "http://127.0.0.1:8000"],
-  ])("accepts valid endpoint %j and normalizes origin to %s", (input, expectedOrigin) => {
-    const result = validateBridgeUrl(input);
-    expect(result.ok).toBe(true);
-    expect(result.valid).toBe(true);
-    if (result.ok) {
-      expect(result.origin).toBe(expectedOrigin);
-      expect(result.origin.endsWith("/")).toBe(false);
-    }
-  });
+  ])(
+    "accepts valid endpoint %j and normalizes origin to %s",
+    (input, expectedOrigin) => {
+      const result = validateBridgeUrl(input);
+      expect(result.ok).toBe(true);
+      expect(result.valid).toBe(true);
+      if (result.ok) {
+        expect(result.origin).toBe(expectedOrigin);
+        expect(result.origin.endsWith("/")).toBe(false);
+      }
+    },
+  );
 
   it.each([
     "https://evil.com",
@@ -159,9 +165,9 @@ describe("probeBridgeHealth", () => {
       new Response("Service Unavailable", { status: 503 }),
     );
 
-    await expect(
-      probeBridgeHealth("http://localhost:8000"),
-    ).rejects.toThrow(/HTTP 503/);
+    await expect(probeBridgeHealth("http://localhost:8000")).rejects.toThrow(
+      /HTTP 503/,
+    );
   });
 
   it("rejects disallowed bridge URLs before invoking fetch", async () => {
@@ -175,7 +181,7 @@ describe("probeBridgeHealth", () => {
 });
 
 describe("runBridgeCompare", () => {
-  it("resolves CompareResponse on HTTP 200", async () => {
+  it("resolves CompareResponse on HTTP 200 and serializes expected_calls payload", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(MOCK_COMPARE_OK), {
         status: 200,
@@ -183,9 +189,16 @@ describe("runBridgeCompare", () => {
       }),
     );
 
+    const reqWithExpected: CompareRequest = {
+      ...VALID_COMPARE_REQ,
+      expected_calls: [
+        { name: "get_stock_fundamentals", arguments: { ticker: "NVDA" } },
+      ],
+    };
+
     const res = await runBridgeCompare(
       "https://abc-def.trycloudflare.com/",
-      VALID_COMPARE_REQ,
+      reqWithExpected,
     );
 
     expect(res).toEqual(MOCK_COMPARE_OK);
@@ -193,6 +206,8 @@ describe("runBridgeCompare", () => {
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(
       "https://abc-def.trycloudflare.com/v1/compare",
     );
+    const requestInit = fetchSpy.mock.calls[0]?.[1];
+    expect(JSON.parse(String(requestInit?.body))).toEqual(reqWithExpected);
   });
 
   it("maps HTTP 413 Payload Too Large to a clear 32 KiB limit error", async () => {
@@ -253,5 +268,14 @@ describe("runBridgeCompare", () => {
     await expect(
       runBridgeCompare("https://abc-def.trycloudflare.com", VALID_COMPARE_REQ),
     ).rejects.toThrow(/HTTP 503 Service Busy/);
+  });
+
+  it("rejects disallowed bridge origins before sending /v1/compare POST", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    await expect(
+      runBridgeCompare("http://localhost:5173", VALID_COMPARE_REQ),
+    ).rejects.toThrow(/localhost:8000/);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

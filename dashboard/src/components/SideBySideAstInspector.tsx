@@ -1,4 +1,5 @@
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { AlertCircle, CheckCircle2, Cpu, Sparkles } from "lucide-react";
 import type {
   AstDiffEntry,
   InspectorRenderMode,
@@ -13,6 +14,84 @@ export interface SideBySideAstInspectorProps {
   renderMode: InspectorRenderMode;
   baseTitle?: string;
   finetunedTitle?: string;
+}
+
+const JSON_TOKEN_REGEX =
+  /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+
+/**
+ * Pure React JSX tokenizer for JSON payloads.
+ * Emits safe React <span> elements and text nodes without HTML string injection,
+ * preserving 100% of characters in textContent while keeping untrusted literals inert.
+ */
+export function renderHighlightedJson(source: string): ReactNode {
+  if (!source) {
+    return source;
+  }
+
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let tokenIndex = 0;
+
+  for (const match of source.matchAll(JSON_TOKEN_REGEX)) {
+    const matchStart = match.index ?? 0;
+    if (matchStart > lastIndex) {
+      nodes.push(source.slice(lastIndex, matchStart));
+    }
+
+    const fullMatch = match[0];
+    const stringLiteral = match[1];
+    const keyColonSuffix = match[2];
+    const booleanLiteral = match[3];
+    const nullLiteral = match[4];
+    const numberLiteral = match[5];
+
+    if (stringLiteral !== undefined) {
+      if (keyColonSuffix !== undefined) {
+        nodes.push(
+          <span key={`k-${tokenIndex}`} className="syntax-key">
+            {stringLiteral}
+          </span>,
+        );
+        nodes.push(keyColonSuffix);
+      } else {
+        nodes.push(
+          <span key={`s-${tokenIndex}`} className="syntax-string">
+            {stringLiteral}
+          </span>,
+        );
+      }
+    } else if (booleanLiteral !== undefined) {
+      nodes.push(
+        <span key={`b-${tokenIndex}`} className="syntax-boolean">
+          {booleanLiteral}
+        </span>,
+      );
+    } else if (nullLiteral !== undefined) {
+      nodes.push(
+        <span key={`n-${tokenIndex}`} className="syntax-null">
+          {nullLiteral}
+        </span>,
+      );
+    } else if (numberLiteral !== undefined) {
+      nodes.push(
+        <span key={`num-${tokenIndex}`} className="syntax-number">
+          {numberLiteral}
+        </span>,
+      );
+    } else {
+      nodes.push(fullMatch);
+    }
+
+    lastIndex = matchStart + fullMatch.length;
+    tokenIndex += 1;
+  }
+
+  if (lastIndex < source.length) {
+    nodes.push(source.slice(lastIndex));
+  }
+
+  return nodes;
 }
 
 function formatAstValue(val: unknown): string {
@@ -42,19 +121,41 @@ function ModelColumn({
       ? "N/A (custom prompt)"
       : formatSampleArgF1(output.arg_f1_pct);
 
-  const formattedExtracted =
+  const hasExtractedJson =
     output.lenient_extracted_calls !== null &&
-    output.lenient_extracted_calls !== undefined
-      ? JSON.stringify(output.lenient_extracted_calls, null, 2)
-      : output.raw_text;
+    output.lenient_extracted_calls !== undefined;
+
+  const formattedExtracted = hasExtractedJson
+    ? JSON.stringify(output.lenient_extracted_calls, null, 2)
+    : output.raw_text;
 
   return (
     <section className={`model-col${isQlora ? " qlora-col" : ""}`}>
       <div className="model-col-header">
-        <h3 style={{ fontSize: "0.875rem", fontWeight: 600 }}>{title}</h3>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+          {isQlora ? (
+            <Sparkles
+              size={15}
+              aria-hidden="true"
+              style={{ color: "var(--accent-qlora)", flexShrink: 0 }}
+            />
+          ) : (
+            <Cpu
+              size={15}
+              aria-hidden="true"
+              style={{ color: "var(--text-muted)", flexShrink: 0 }}
+            />
+          )}
+          <h3 style={{ fontSize: "0.875rem", fontWeight: 600 }}>{title}</h3>
+        </div>
         <span
-          className="mono"
-          style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
+          className="meta-chip mono"
+          style={{
+            color: isQlora ? "var(--status-fixed-fg)" : "var(--text-muted)",
+            borderColor: isQlora
+              ? "var(--status-fixed-border)"
+              : "var(--border-hairline)",
+          }}
           translate="no"
         >
           {subtitle}
@@ -76,7 +177,7 @@ function ModelColumn({
           Extract: {output.lenient_extraction_mode}
         </span>
         <span className="diag-pill tabular-nums">Arg F1: {f1Display}</span>
-        <span className="diag-pill tabular-nums">
+        <span className="diag-pill latency-pill tabular-nums">
           {output.latency_ms.toFixed(1)} ms &middot;{" "}
           {formatInt(output.generated_tokens)} tok
         </span>
@@ -92,7 +193,11 @@ function ModelColumn({
 
       {renderMode === "raw" ? (
         <pre className="code-pre">
-          <code>{output.raw_text}</code>
+          <code>
+            {output.strict_json_valid
+              ? renderHighlightedJson(output.raw_text)
+              : output.raw_text}
+          </code>
         </pre>
       ) : output.ast_diff === null || !Array.isArray(output.ast_diff) ? (
         <>
@@ -111,7 +216,11 @@ function ModelColumn({
             </span>
           </div>
           <pre className="code-pre">
-            <code>{formattedExtracted}</code>
+            <code>
+              {hasExtractedJson
+                ? renderHighlightedJson(formattedExtracted)
+                : formattedExtracted}
+            </code>
           </pre>
         </>
       ) : output.ast_diff.length > 0 ? (
@@ -146,7 +255,11 @@ function ModelColumn({
             </tbody>
           </table>
           <pre className="code-pre">
-            <code>{formattedExtracted}</code>
+            <code>
+              {hasExtractedJson
+                ? renderHighlightedJson(formattedExtracted)
+                : formattedExtracted}
+            </code>
           </pre>
         </>
       ) : (
@@ -168,7 +281,11 @@ function ModelColumn({
             </span>
           </div>
           <pre className="code-pre">
-            <code>{output.raw_text}</code>
+            <code>
+              {output.strict_json_valid
+                ? renderHighlightedJson(output.raw_text)
+                : output.raw_text}
+            </code>
           </pre>
         </>
       )}

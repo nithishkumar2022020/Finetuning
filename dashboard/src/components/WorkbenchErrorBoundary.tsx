@@ -15,18 +15,21 @@ export function WorkbenchLoadErrorCard({
       className="panel"
       role="alert"
       aria-labelledby="workbench-error-heading"
+      style={{
+        borderLeft: "4px solid var(--status-regressed-border)",
+      }}
     >
       <div className="panel-header">
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "0.5rem",
-            color: "var(--diff-rem-fg)",
+            gap: "0.65rem",
+            color: "var(--status-regressed-fg)",
           }}
         >
-          <AlertTriangle size={20} aria-hidden="true" />
-          <h2 id="workbench-error-heading" className="panel-title">
+          <AlertTriangle size={22} aria-hidden="true" />
+          <h2 id="workbench-error-heading" className="panel-title-serif">
             Benchmark Telemetry Load Failure
           </h2>
         </div>
@@ -38,8 +41,9 @@ export function WorkbenchLoadErrorCard({
         style={{
           margin: 0,
           fontSize: "0.875rem",
+          lineHeight: 1.6,
           color: "var(--text-secondary)",
-          maxWidth: "75ch",
+          maxWidth: "72ch",
         }}
       >
         Verify that validated JSON artifacts exist in{" "}

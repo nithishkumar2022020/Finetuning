@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Layers,
   Play,
   RotateCcw,
   XOctagon,
@@ -18,7 +19,10 @@ import type {
 } from "../types/schemas";
 import { getOutcomeLabel, getSliceLabel } from "../lib/formatters";
 import { CandidateToolsDrawer } from "./CandidateToolsDrawer";
-import { SideBySideAstInspector } from "./SideBySideAstInspector";
+import {
+  renderHighlightedJson,
+  SideBySideAstInspector,
+} from "./SideBySideAstInspector";
 
 export interface SampleDiffExplorerProps {
   samples: SampleEvaluation[];
@@ -125,7 +129,9 @@ export function SampleDiffExplorer({
   onOpenInPlayground,
   onAnnounce,
 }: SampleDiffExplorerProps) {
-  const [localOutcome, setLocalOutcome] = useState<OutcomeCategory | "all">("all");
+  const [localOutcome, setLocalOutcome] = useState<OutcomeCategory | "all">(
+    "all",
+  );
   const [localSlice, setLocalSlice] = useState<SliceName | "all">("all");
   const [localDiag, setLocalDiag] = useState<DiagnosticFilter>("all");
   const [localSearch, setLocalSearch] = useState<string>("");
@@ -135,6 +141,7 @@ export function SampleDiffExplorer({
   );
 
   const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeOutcome = controlledOutcome ?? localOutcome;
   const activeSlice = controlledSlice ?? localSlice;
@@ -143,6 +150,43 @@ export function SampleDiffExplorer({
   const activeMode = controlledMode ?? localMode;
   const activeSelectedId =
     controlledSampleId !== undefined ? controlledSampleId : localSelectedId;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const handleGlobalSlashShortcut = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key !== "/" ||
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl) {
+        const tag = activeEl.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          activeEl.isContentEditable ||
+          activeEl.getAttribute("contenteditable") === "true"
+        ) {
+          return;
+        }
+      }
+
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+
+    window.addEventListener("keydown", handleGlobalSlashShortcut);
+    return () =>
+      window.removeEventListener("keydown", handleGlobalSlashShortcut);
+  }, []);
 
   const computedOutcomes = useMemo<OutcomeTransitionCounts>(() => {
     if (outcomesSummary) return outcomesSummary;
@@ -218,7 +262,8 @@ export function SampleDiffExplorer({
           ...sample.base_output.schema_errors,
           ...sample.finetuned_output.schema_errors,
         ].join(" ");
-        const haystack = `${sample.id} ${sample.user_query} ${toolNames} ${errors}`.toLowerCase();
+        const haystack =
+          `${sample.id} ${sample.user_query} ${toolNames} ${errors}`.toLowerCase();
         if (!haystack.includes(query)) {
           return false;
         }
@@ -291,14 +336,19 @@ export function SampleDiffExplorer({
   ];
 
   return (
-    <section className="panel" aria-labelledby="explorer-heading">
+    <section
+      id="forensic-explorer"
+      className="panel"
+      aria-labelledby="explorer-heading"
+    >
       <div className="panel-header">
         <div>
-          <h2 id="explorer-heading" className="panel-title">
-            Held-Out Prompt &amp; JSON AST Diff Explorer
+          <h2 id="explorer-heading" className="panel-title-serif">
+            Held-out 50-sample forensic vault.
           </h2>
           <p className="panel-subtitle">
-            Inspect raw Markdown fence failures vs. type-aware AST key-value diffs (
+            Inspect raw wrapper failures, schema violations, and leaf-level AST
+            diffs (
             <span id="visible-count-label" className="tabular-nums">
               {filtered.length} of {samples.length} samples shown
             </span>
@@ -307,14 +357,14 @@ export function SampleDiffExplorer({
         </div>
 
         <div
-          style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}
+          className="segmented-group"
           role="group"
           aria-label="Output Render Mode"
         >
           <button
             type="button"
             id="mode-ast-btn"
-            className={`btn${activeMode === "ast" ? " btn-primary" : ""}`}
+            className="seg-btn"
             aria-pressed={activeMode === "ast"}
             onClick={() => setMode("ast")}
           >
@@ -323,7 +373,7 @@ export function SampleDiffExplorer({
           <button
             type="button"
             id="mode-raw-btn"
-            className={`btn${activeMode === "raw" ? " btn-primary" : ""}`}
+            className="seg-btn"
             aria-pressed={activeMode === "raw"}
             onClick={() => setMode("raw")}
           >
@@ -333,9 +383,9 @@ export function SampleDiffExplorer({
       </div>
 
       <div
+        className="neopop-outcome-deck"
         role="group"
         aria-label="Filter by Outcome Category"
-        style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}
       >
         {outcomeSegments.map((seg) => {
           const pressed = activeOutcome === seg.key;
@@ -343,13 +393,33 @@ export function SampleDiffExplorer({
             <button
               key={seg.key}
               type="button"
-              className={`btn tabular-nums${pressed ? " btn-primary" : ""}`}
+              className="neopop-switch-tile tabular-nums"
               aria-pressed={pressed}
               onClick={() => setOutcome(seg.key)}
             >
-              {seg.key !== "all" && <OutcomeIcon outcome={seg.key} />}
-              <span>
-                {seg.label} ({seg.count})
+              <span className="sr-only">{`${seg.label} (${seg.count})`}</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.35rem",
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                }}
+              >
+                {seg.key === "all" ? (
+                  <Layers size={14} aria-hidden="true" />
+                ) : (
+                  <OutcomeIcon outcome={seg.key} />
+                )}
+                <span>{seg.label}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="outcome-count mono tabular-nums"
+              >
+                {seg.count}
               </span>
             </button>
           );
@@ -361,17 +431,24 @@ export function SampleDiffExplorer({
           <label className="field-label" htmlFor="sample-search">
             Search Prompt, Tool Name, Error, or ID
           </label>
-          <input
-            type="search"
-            id="sample-search"
-            name="q"
-            className="control-input"
-            placeholder="Search ticker, tool, schema error, or tf_test_001…"
-            autoComplete="off"
-            spellCheck={false}
-            value={activeSearch}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="search-input-wrap">
+            <input
+              ref={searchInputRef}
+              type="search"
+              id="sample-search"
+              name="q"
+              className="control-input"
+              style={{ paddingRight: "2.25rem" }}
+              placeholder="Search ticker, tool, schema error, or tf_test_001…"
+              autoComplete="off"
+              spellCheck={false}
+              value={activeSearch}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <kbd className="search-kbd-hint" aria-hidden="true">
+              /
+            </kbd>
+          </div>
         </div>
 
         <div className="field-group">
@@ -456,6 +533,7 @@ export function SampleDiffExplorer({
           >
             {filtered.map((sample, idx) => {
               const isCurrent = sample.id === selectedSample.id;
+              const paddedIndex = `#${String(idx + 1).padStart(2, "0")}`;
               return (
                 <button
                   key={sample.id}
@@ -475,23 +553,42 @@ export function SampleDiffExplorer({
                 >
                   <div className="sample-row-top">
                     <span
-                      className="mono"
-                      style={{ fontSize: "0.75rem", fontWeight: 600 }}
-                      translate="no"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        minWidth: 0,
+                      }}
                     >
-                      {sample.id}
+                      <span
+                        className="mono tabular-nums"
+                        style={{
+                          fontSize: "0.6875rem",
+                          color: "var(--text-muted)",
+                        }}
+                        translate="no"
+                      >
+                        {paddedIndex}
+                      </span>
+                      <span
+                        className="mono"
+                        style={{ fontSize: "0.75rem", fontWeight: 600 }}
+                        translate="no"
+                      >
+                        {sample.id}
+                      </span>
                     </span>
                     <span className={`badge badge-${sample.outcome}`}>
                       <OutcomeIcon outcome={sample.outcome} />
                       <span>{getOutcomeLabel(sample.outcome)}</span>
                     </span>
                   </div>
-                  <div className="sample-query-snippet">{sample.user_query}</div>
+                  <div className="sample-query-snippet">
+                    {sample.user_query}
+                  </div>
                   <div className="sample-row-meta tabular-nums">
-                    <span className="mono" translate="no">
-                      {sample.slice}
-                    </span>
-                    <span>
+                    <span>{getSliceLabel(sample.slice)}</span>
+                    <span className="latency-pill tabular-nums">
                       {sample.base_output.latency_ms.toFixed(0)}ms &rarr;{" "}
                       {sample.finetuned_output.latency_ms.toFixed(0)}ms
                     </span>
@@ -556,9 +653,7 @@ export function SampleDiffExplorer({
                 </div>
               </div>
 
-              <p className="user-query-text" style={{ maxWidth: "75ch" }}>
-                {selectedSample.user_query}
-              </p>
+              <p className="user-query-text">{selectedSample.user_query}</p>
 
               <CandidateToolsDrawer
                 tools={selectedSample.tools}
@@ -568,7 +663,7 @@ export function SampleDiffExplorer({
               <div>
                 <div
                   className="field-label"
-                  style={{ marginBottom: "0.25rem" }}
+                  style={{ marginBottom: "0.3rem" }}
                 >
                   Ground-Truth Expected Calls (Canonical UTF-8 Array)
                 </div>
@@ -576,7 +671,13 @@ export function SampleDiffExplorer({
                   <code>
                     {selectedSample.expected_calls.length === 0
                       ? "[]  // Expected Abstention: zero candidate tools apply"
-                      : JSON.stringify(selectedSample.expected_calls, null, 2)}
+                      : renderHighlightedJson(
+                          JSON.stringify(
+                            selectedSample.expected_calls,
+                            null,
+                            2,
+                          ),
+                        )}
                   </code>
                 </pre>
               </div>

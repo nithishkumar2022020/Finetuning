@@ -4,15 +4,22 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        serif: [
+          "'Instrument Serif'",
+          "'Playfair Display'",
+          "Georgia",
+          "'Times New Roman'",
+          "serif",
+        ],
         sans: [
-          "'IBM Plex Sans'",
+          "'Plus Jakarta Sans'",
           "-apple-system",
           "BlinkMacSystemFont",
           "'Segoe UI'",
           "sans-serif",
         ],
         mono: [
-          "'IBM Plex Mono'",
+          "'JetBrains Mono'",
           "'SFMono-Regular'",
           "Consolas",
           "'Liberation Mono'",
@@ -35,11 +42,14 @@ export default {
           qlora: "var(--accent-qlora)",
           "qlora-hover": "var(--accent-qlora-hover)",
           "qlora-on-solid": "var(--accent-qlora-on-solid)",
+          brass: "var(--accent-brass)",
+          coral: "var(--accent-coral)",
           base: "var(--accent-base)",
           lr: "var(--accent-lr)",
           "val-loss": "var(--accent-val-loss)",
         },
         line: {
+          hairline: "var(--border-hairline)",
           control: "var(--border-control)",
           strong: "var(--border-strong)",
           focus: "var(--focus-ring)",
@@ -67,14 +77,19 @@ export default {
         },
       },
       maxWidth: {
-        workbench: "1600px",
-        prose: "75ch",
+        workbench: "1560px",
+        prose: "72ch",
       },
       borderRadius: {
-        xs: "4px",
-        sm: "6px",
-        md: "8px",
-        lg: "10px",
+        xs: "2px",
+        sm: "4px",
+        md: "6px",
+        lg: "8px",
+      },
+      boxShadow: {
+        neopop: "var(--neopop-shadow-rest)",
+        "neopop-hover": "var(--neopop-shadow-hover)",
+        plinth: "var(--neopop-plinth-shadow)",
       },
     },
   },

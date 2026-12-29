@@ -1,5 +1,4 @@
-import { Activity, ExternalLink, Moon, Play, Sun } from "lucide-react";
-import { formatInt } from "../lib/formatters";
+import { ExternalLink, Moon, Play, Sun } from "lucide-react";
 import type {
   BenchmarkMetadata,
   LoraConfigTelemetry,
@@ -27,9 +26,11 @@ export function TopCommandBar({
   onOpenLiveDrawer,
 }: TopCommandBarProps) {
   const hfRepoUrl = `https://huggingface.co/${metadata.adapter_repo}`;
-  const nextThemeLabel = theme === "dark" ? "Light Mode" : "Dark Mode";
+  const nextThemeLabel = theme === "dark" ? "Alabaster" : "Obsidian";
   const nextThemeAria =
-    theme === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme";
+    theme === "dark"
+      ? "Switch to Alabaster Light Theme"
+      : "Switch to Obsidian Dark Theme";
 
   return (
     <>
@@ -40,13 +41,45 @@ export function TopCommandBar({
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand-group">
-            <span className="brand-mark" aria-hidden="true">
-              <Activity size={18} aria-hidden="true" />
+            <span className="brand-crest" aria-hidden="true">
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 6.5L12 3L20 6.5V11.5L12 15L4 11.5V6.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinejoin="miter"
+                />
+                <path
+                  d="M4 12.5L12 16L20 12.5"
+                  stroke="var(--accent-qlora)"
+                  strokeWidth="1.75"
+                  strokeLinejoin="miter"
+                />
+                <path
+                  d="M4 16.75L12 20.25L20 16.75"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinejoin="miter"
+                />
+                <path
+                  d="M12 8.25V15"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
             </span>
+
             <div>
-              <h1 className="brand-title">
-                <span translate="no">ToolForge</span> Evaluation Workbench
-              </h1>
+              <span className="brand-title">
+                <span translate="no">ToolForge</span>
+              </span>
               <div className="brand-sub">
                 <span className="mono tabular-nums" translate="no">
                   {metadata.base_model}
@@ -55,13 +88,28 @@ export function TopCommandBar({
                 <span className="mono tabular-nums" translate="no">
                   {`4-bit nf4 QLoRA (r=${loraConfig.r}, \u03b1=${loraConfig.lora_alpha})`}
                 </span>
-                <span aria-hidden="true">&middot;</span>
-                <span className="tabular-nums">
-                  {`${formatInt(metadata.sample_count)} Held-Out Stratified Samples`}
-                </span>
               </div>
             </div>
           </div>
+
+          <nav aria-label="Workbench Sections" className="nav-jump-rail">
+            <a href="#hero-overview" className="nav-jump-link">
+              Overview
+            </a>
+            <a href="#convergence-deck" className="nav-jump-link">
+              Convergence
+            </a>
+            <a href="#forensic-50" className="nav-jump-link">
+              Forensic 50
+            </a>
+            <button
+              type="button"
+              className="border-0 bg-transparent nav-jump-link"
+              onClick={onOpenLiveDrawer}
+            >
+              GPU Bridge
+            </button>
+          </nav>
 
           <div className="toolbar-actions">
             <a
@@ -70,7 +118,7 @@ export function TopCommandBar({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Play size={15} aria-hidden="true" />
+              <Play size={14} aria-hidden="true" />
               <span>Open in Colab</span>
             </a>
 
@@ -80,9 +128,24 @@ export function TopCommandBar({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <ExternalLink size={15} aria-hidden="true" />
-              <span>HF Adapter Repo</span>
+              <ExternalLink size={14} aria-hidden="true" />
+              <span>HF Adapter</span>
             </a>
+
+            <button
+              type="button"
+              className="btn"
+              id="theme-toggle-btn"
+              onClick={onToggleTheme}
+              aria-label={nextThemeAria}
+            >
+              {theme === "dark" ? (
+                <Sun size={15} aria-hidden="true" />
+              ) : (
+                <Moon size={15} aria-hidden="true" />
+              )}
+              <span>{nextThemeLabel}</span>
+            </button>
 
             <button
               type="button"
@@ -94,25 +157,10 @@ export function TopCommandBar({
             >
               <span
                 id="bridge-dot"
-                className={`status-dot${bridgeConnected ? " online" : ""}`}
+                className={"status-dot" + (bridgeConnected ? " online" : "")}
                 aria-hidden="true"
               />
               <span>Live GPU Playground</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn"
-              id="theme-toggle-btn"
-              onClick={onToggleTheme}
-              aria-label={nextThemeAria}
-            >
-              {theme === "dark" ? (
-                <Sun size={16} aria-hidden="true" />
-              ) : (
-                <Moon size={16} aria-hidden="true" />
-              )}
-              <span>{nextThemeLabel}</span>
             </button>
           </div>
         </div>

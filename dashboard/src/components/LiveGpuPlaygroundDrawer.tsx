@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Activity, Check, Copy, Play, Server, X } from "lucide-react";
+import { Activity, Check, Copy, Play, Server, Terminal, X } from "lucide-react";
 import type {
   CompareResponse,
   HealthResponse,
@@ -56,14 +56,16 @@ function parseToolsJson(rawJson: string): {
   } catch {
     return {
       tools: null,
-      error: "Candidate tools must be valid JSON (array of 1..16 tool definitions).",
+      error:
+        "Candidate tools must be valid JSON (array of 1..16 tool definitions).",
     };
   }
 
   if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 16) {
     return {
       tools: null,
-      error: "Candidate tools JSON must be an array containing 1 to 16 tool definitions.",
+      error:
+        "Candidate tools JSON must be an array containing 1 to 16 tool definitions.",
     };
   }
 
@@ -190,12 +192,17 @@ export function LiveGpuPlaygroundDrawer({
       setUserQuery(found.user_query);
       setToolsJson(JSON.stringify(found.tools, null, 2));
       setExpectedCalls(found.expected_calls);
-      onAnnounce?.(`Loaded preset sample ${found.id} into Live GPU Playground.`);
+      onAnnounce?.(
+        `Loaded preset sample ${found.id} into Live GPU Playground.`,
+      );
     }
   };
 
   const handleCopySnippet = () => {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    if (
+      navigator.clipboard &&
+      typeof navigator.clipboard.writeText === "function"
+    ) {
       navigator.clipboard.writeText(TUNNEL_SNIPPET).catch(() => undefined);
     }
     setCopiedSnippet(true);
@@ -295,14 +302,23 @@ export function LiveGpuPlaygroundDrawer({
       onClose={onClose}
     >
       <div className="drawer-stack">
-        <div className="panel-header">
+        <div
+          className="panel-header"
+          style={{
+            paddingBottom: "0.85rem",
+            borderBottom: "1px solid var(--border-hairline)",
+          }}
+        >
           <div>
-            <h2 id="drawer-title" className="panel-title">
+            <h2 id="drawer-title" className="panel-title-serif">
               Live Dual-Model GPU Playground
             </h2>
             <p className="panel-subtitle">
-              Connect an ephemeral Colab T4 <code translate="no">cloudflared</code>{" "}
-              Quick Tunnel or local port 8000 bridge
+              Connect an ephemeral Colab T4{" "}
+              <code className="mono" translate="no">
+                cloudflared
+              </code>{" "}
+              Quick Tunnel or local port 8000 hardware bridge.
             </p>
           </div>
           <button
@@ -317,7 +333,7 @@ export function LiveGpuPlaygroundDrawer({
           </button>
         </div>
 
-        <div className="prompt-box">
+        <div className="garage-ticket">
           <div
             style={{
               display: "flex",
@@ -331,8 +347,8 @@ export function LiveGpuPlaygroundDrawer({
               <span className="badge badge-fixed tabular-nums">
                 <Server size={13} aria-hidden="true" />
                 <span>
-                  Connected: {health.gpu_name} ({health.compute_dtype}) &middot; VRAM{" "}
-                  {health.vram_allocated_mb.toFixed(0)} /{" "}
+                  Connected: {health.gpu_name} ({health.compute_dtype}) &middot;
+                  VRAM {health.vram_allocated_mb.toFixed(0)} /{" "}
                   {health.vram_reserved_mb.toFixed(0)} MiB
                 </span>
               </span>
@@ -342,7 +358,9 @@ export function LiveGpuPlaygroundDrawer({
               </span>
             )}
 
-            <span className="meta-chip tabular-nums">$0.00/mo Cloudflare Static</span>
+            <span className="meta-chip tabular-nums">
+              $0.00/mo Cloudflare Static
+            </span>
           </div>
 
           <p
@@ -350,11 +368,15 @@ export function LiveGpuPlaygroundDrawer({
               margin: 0,
               fontSize: "0.8125rem",
               color: "var(--text-secondary)",
+              lineHeight: 1.5,
             }}
           >
-            Launch <code className="mono" translate="no">toolforge-serve</code> inside
-            your Colab/Kaggle T4 session and expose loopback port 8000 via Cloudflare
-            Quick Tunnel:
+            Launch{" "}
+            <code className="mono" translate="no">
+              toolforge-serve
+            </code>{" "}
+            inside your Colab or Kaggle T4 session and expose loopback port 8000
+            over an ephemeral Quick Tunnel:
           </p>
 
           <div
@@ -366,8 +388,19 @@ export function LiveGpuPlaygroundDrawer({
               flexWrap: "wrap",
             }}
           >
-            <code className="meta-chip mono" translate="no">
-              {TUNNEL_SNIPPET}
+            <code
+              className="meta-chip mono"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                borderColor: "var(--border-control)",
+                color: "var(--text-primary)",
+              }}
+              translate="no"
+            >
+              <Terminal size={13} aria-hidden="true" />
+              <span>{TUNNEL_SNIPPET}</span>
             </code>
             <button
               type="button"
@@ -379,7 +412,9 @@ export function LiveGpuPlaygroundDrawer({
               ) : (
                 <Copy size={14} aria-hidden="true" />
               )}
-              <span>{copiedSnippet ? "Copied Command" : "Copy Tunnel Cmd"}</span>
+              <span>
+                {copiedSnippet ? "Copied Command" : "Copy Tunnel Cmd"}
+              </span>
             </button>
           </div>
         </div>
@@ -472,7 +507,8 @@ export function LiveGpuPlaygroundDrawer({
 
           <div className="field-group">
             <label className="field-label" htmlFor="live-tools-input">
-              Candidate Tools JSON Schema (<code translate="no">1..16 tools</code>)
+              Candidate Tools JSON Schema (
+              <code translate="no">1..16 tools</code>)
             </label>
             <textarea
               ref={toolsInputRef}
@@ -500,7 +536,14 @@ export function LiveGpuPlaygroundDrawer({
             </div>
           )}
 
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              gap: "0.65rem",
+              flexWrap: "wrap",
+              alignItems: "center",
+            }}
+          >
             <button
               type="button"
               className="btn"
@@ -552,13 +595,13 @@ export function LiveGpuPlaygroundDrawer({
               </div>
 
               <div
+                className="segmented-group"
                 role="group"
                 aria-label="Live Output Render Mode"
-                style={{ display: "flex", gap: "0.35rem" }}
               >
                 <button
                   type="button"
-                  className={`btn${renderMode === "ast" ? " btn-primary" : ""}`}
+                  className="seg-btn"
                   aria-pressed={renderMode === "ast"}
                   onClick={() => setRenderMode("ast")}
                 >
@@ -566,7 +609,7 @@ export function LiveGpuPlaygroundDrawer({
                 </button>
                 <button
                   type="button"
-                  className={`btn${renderMode === "raw" ? " btn-primary" : ""}`}
+                  className="seg-btn"
                   aria-pressed={renderMode === "raw"}
                   onClick={() => setRenderMode("raw")}
                 >

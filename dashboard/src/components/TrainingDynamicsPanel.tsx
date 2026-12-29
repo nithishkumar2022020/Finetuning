@@ -54,41 +54,30 @@ function TrainingChartTooltip({
   const point = payload[0]?.payload;
 
   return (
-    <div
-      className="tabular-nums"
-      style={{
-        backgroundColor: "var(--bg-panel)",
-        border: "1px solid var(--border-control)",
-        borderRadius: "6px",
-        padding: "0.5rem 0.65rem",
-        fontFamily: "var(--font-mono)",
-        fontSize: "0.75rem",
-        color: "var(--text-primary)",
-      }}
-    >
+    <div className="neopop-tooltip tabular-nums">
       <div style={{ fontWeight: 600, marginBottom: "0.25rem" }}>
         {`Step ${String(label ?? point?.step ?? "")}`}
         {point !== undefined ? ` (ep ${point.epoch.toFixed(2)})` : ""}
       </div>
       {point?.loss !== null && point?.loss !== undefined && (
-        <div style={{ color: "var(--accent-qlora)" }}>
+        <div style={{ color: "var(--chart-series-train-loss)" }}>
           {`Train Loss: ${point.loss.toFixed(4)}`}
         </div>
       )}
       {point?.eval_loss !== null && point?.eval_loss !== undefined && (
-        <div style={{ color: "var(--accent-val-loss)" }}>
+        <div style={{ color: "var(--chart-series-val-loss)" }}>
           {`Val Loss: ${point.eval_loss.toFixed(4)}`}
         </div>
       )}
       {auxSeries === "lr" && point?.lr !== null && point?.lr !== undefined && (
-        <div style={{ color: "var(--accent-lr)" }}>
+        <div style={{ color: "var(--chart-series-lr)" }}>
           {`Cosine LR: ${point.lr.toExponential(2)}`}
         </div>
       )}
       {auxSeries === "grad_norm" &&
         point?.grad_norm !== null &&
         point?.grad_norm !== undefined && (
-          <div style={{ color: "var(--accent-lr)" }}>
+          <div style={{ color: "var(--chart-series-lr)" }}>
             {`Grad Norm: ${point.grad_norm.toFixed(3)}`}
           </div>
         )}
@@ -132,14 +121,15 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
   const { lora_config, hyperparameters, dataset_stats } = metrics;
   const firstLoss = metrics.train_steps[0]?.loss;
   const lastLoss = metrics.train_steps[metrics.train_steps.length - 1]?.loss;
-  const lastEvalLoss = metrics.eval_steps[metrics.eval_steps.length - 1]?.eval_loss;
+  const lastEvalLoss =
+    metrics.eval_steps[metrics.eval_steps.length - 1]?.eval_loss;
 
   return (
     <article className="panel" aria-labelledby="loss-panel-heading">
       <div className="panel-header">
         <div>
-          <h2 id="loss-panel-heading" className="panel-title">
-            QLoRA Training &amp; Validation Loss Curve
+          <h2 id="loss-panel-heading" className="panel-title-serif">
+            Training &amp; validation convergence.
           </h2>
           <p className="panel-subtitle tabular-nums">
             Completion-only ChatML loss masking (
@@ -163,53 +153,44 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
             <span className="legend-item">
               <span
                 className="swatch"
-                style={{ backgroundColor: "var(--accent-qlora)" }}
+                style={{ backgroundColor: "var(--chart-series-train-loss)" }}
               />
               <span>Train Loss</span>
             </span>
             <span className="legend-item">
               <span
                 className="swatch"
-                style={{ backgroundColor: "var(--accent-val-loss)" }}
+                style={{ backgroundColor: "var(--chart-series-val-loss)" }}
               />
               <span>Val Loss</span>
             </span>
             <span className="legend-item">
               <span
                 className="swatch"
-                style={{ backgroundColor: "var(--accent-lr)" }}
+                style={{ backgroundColor: "var(--chart-series-lr)" }}
               />
               <span>{auxSeries === "lr" ? "Cosine LR" : "Grad Norm"}</span>
             </span>
           </div>
 
-          <div role="group" aria-label="Auxiliary Right-Axis Telemetry">
+          <div
+            className="segmented-group"
+            role="group"
+            aria-label="Auxiliary Right-Axis Telemetry"
+          >
             <button
               type="button"
-              className="btn"
+              className="seg-btn"
               aria-pressed={auxSeries === "lr"}
               onClick={() => setAuxSeries("lr")}
-              style={{
-                minHeight: "2rem",
-                padding: "0.25rem 0.55rem",
-                borderTopRightRadius: 0,
-                borderBottomRightRadius: 0,
-              }}
             >
               Cosine LR
             </button>
             <button
               type="button"
-              className="btn"
+              className="seg-btn"
               aria-pressed={auxSeries === "grad_norm"}
               onClick={() => setAuxSeries("grad_norm")}
-              style={{
-                minHeight: "2rem",
-                padding: "0.25rem 0.55rem",
-                borderTopLeftRadius: 0,
-                borderBottomLeftRadius: 0,
-                marginLeft: "-1px",
-              }}
             >
               Grad Norm
             </button>
@@ -248,7 +229,7 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
             <XAxis
               dataKey="step"
               tick={{
-                fill: "var(--text-muted)",
+                fill: "var(--chart-axis-tick)",
                 fontSize: 11,
                 fontFamily: "var(--font-mono)",
               }}
@@ -258,7 +239,7 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
             <YAxis
               yAxisId="loss"
               tick={{
-                fill: "var(--text-muted)",
+                fill: "var(--chart-axis-tick)",
                 fontSize: 11,
                 fontFamily: "var(--font-mono)",
               }}
@@ -270,7 +251,7 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
               yAxisId="aux"
               orientation="right"
               tick={{
-                fill: "var(--text-muted)",
+                fill: "var(--chart-axis-tick)",
                 fontSize: 10,
                 fontFamily: "var(--font-mono)",
               }}
@@ -288,7 +269,7 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
               type="monotone"
               dataKey="loss"
               name="Train Loss"
-              stroke="var(--accent-qlora)"
+              stroke="var(--chart-series-train-loss)"
               strokeWidth={2.25}
               dot={false}
               activeDot={{ r: 4 }}
@@ -300,9 +281,13 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
               type="monotone"
               dataKey="eval_loss"
               name="Val Loss"
-              stroke="var(--accent-val-loss)"
+              stroke="var(--chart-series-val-loss)"
               strokeWidth={2.25}
-              dot={{ r: 3.5, fill: "var(--accent-val-loss)", strokeWidth: 0 }}
+              dot={{
+                r: 3.5,
+                fill: "var(--chart-series-val-loss)",
+                strokeWidth: 0,
+              }}
               activeDot={{ r: 5 }}
               connectNulls
               isAnimationActive={false}
@@ -312,7 +297,7 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
               type="monotone"
               dataKey={auxSeries}
               name={auxSeries === "lr" ? "Cosine LR" : "Grad Norm"}
-              stroke="var(--accent-lr)"
+              stroke="var(--chart-series-lr)"
               strokeWidth={1.75}
               strokeDasharray="4 3"
               dot={false}

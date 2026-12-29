@@ -50,113 +50,107 @@ export function ProvenanceBanner({ metadata, metrics }: ProvenanceBannerProps) {
     ? "Copied 64-hex SHA-256!"
     : `test_50 SHA-256: ${truncateSha256(metadata.test_set_sha256)}`;
 
-  if (isPlaceholder) {
-    return (
-      <section
-        id="provenance-banner"
-        className="provenance-bar is-placeholder"
-        aria-label="Benchmark Provenance Status"
-      >
-        <div className="provenance-main">
-          <AlertCircle size={18} aria-hidden="true" />
-          <strong>Placeholder Telemetry (Pre-GPU Staging)</strong>
-          <span>
-            Staging fixtures loaded &mdash; execute{" "}
-            <code className="mono" translate="no">
-              notebooks/qwen25_3b_qlora_toolforge.ipynb
-            </code>{" "}
-            on Colab T4 to publish verified GPU artifacts.
-          </span>
-        </div>
-
-        <div className="provenance-meta">
-          <a
-            className="btn"
-            href={COLAB_NOTEBOOK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ExternalLink size={14} aria-hidden="true" />
-            <span>Run 1-Click Colab T4 Notebook to Populate Real GPU Weights</span>
-          </a>
-
-          <button
-            type="button"
-            id="copy-sha-btn"
-            className="sha-pill sha-badge tabular-nums"
-            translate="no"
-            onClick={handleCopySha}
-            aria-label="Copy Held-Out Test Set SHA-256 Digest"
-          >
-            {copied ? (
-              <Check size={14} aria-hidden="true" />
-            ) : (
-              <Copy size={14} aria-hidden="true" />
-            )}
-            <span>{shaButtonLabel}</span>
-          </button>
-          <span className="sr-only" role="status" aria-live="polite">
-            {copied ? "Copied 64-hex SHA-256 digest to clipboard." : ""}
-          </span>
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section
       id="provenance-banner"
-      className="provenance-bar"
+      className={"provenance-bar" + (isPlaceholder ? " is-placeholder" : "")}
       aria-label="Benchmark Provenance Status"
     >
-      <div className="provenance-main">
-        <ShieldCheck size={18} aria-hidden="true" />
-        <strong>SHA-256 Verified T4 Run</strong>
-        <span>
-          Greedy deterministic decoding (
-          <code className="mono" translate="no">
-            do_sample=False
-          </code>
-          ,{" "}
-          <code className="mono" translate="no">
-            T=0.0
-          </code>
-          ) on <span translate="no">{metadata.gpu_name}</span> (
-          <code className="mono" translate="no">
-            {metadata.quantization}
-          </code>
-          ,{" "}
-          <span className="tabular-nums">
-            {`${metadata.sample_count} samples`}
-          </span>
-          ).
-        </span>
-      </div>
+      {isPlaceholder ? (
+        <>
+          <div className="provenance-main">
+            <AlertCircle size={18} aria-hidden="true" />
+            <strong>Placeholder Telemetry (Pre-GPU Staging)</strong>
+            <span>
+              Staging fixtures active &mdash; execute{" "}
+              <code className="mono" translate="no">
+                notebooks/qwen25_3b_qlora_toolforge.ipynb
+              </code>{" "}
+              on Colab T4 to seal GPU weights.
+            </span>
+          </div>
 
-      <div className="provenance-meta">
-        <span className="sha-pill tabular-nums">
-          {`Evaluated: ${formatTimestamp(metadata.evaluated_at)}`}
-        </span>
+          <div className="provenance-meta">
+            <a
+              className="btn"
+              href={COLAB_NOTEBOOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={14} aria-hidden="true" />
+              <span>
+                Run 1-Click Colab T4 Notebook to Populate Real GPU Weights
+              </span>
+            </a>
 
-        <button
-          type="button"
-          id="copy-sha-btn"
-          className="sha-pill sha-badge tabular-nums"
-          translate="no"
-          onClick={handleCopySha}
-          aria-label="Copy Held-Out Test Set SHA-256 Digest"
-        >
-          {copied ? (
-            <Check size={14} aria-hidden="true" />
-          ) : (
-            <Copy size={14} aria-hidden="true" />
-          )}
-          <span>{shaButtonLabel}</span>
-        </button>
-        <span className="sr-only" role="status" aria-live="polite">
-          {copied ? "Copied 64-hex SHA-256 digest to clipboard." : ""}
-        </span>
-      </div>
+            <button
+              type="button"
+              id="copy-sha-btn"
+              className="sha-pill sha-badge tabular-nums"
+              translate="no"
+              onClick={handleCopySha}
+              aria-label="Copy Held-Out Test Set SHA-256 Digest"
+            >
+              {copied ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Copy size={14} aria-hidden="true" />
+              )}
+              <span>{shaButtonLabel}</span>
+            </button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {copied ? "Copied 64-hex SHA-256 digest to clipboard." : ""}
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="provenance-main">
+            <ShieldCheck size={18} aria-hidden="true" />
+            <strong>SHA-256 Verified T4 Run</strong>
+            <span>
+              Greedy decoding (
+              <code className="mono" translate="no">
+                do_sample=False, T=0.0
+              </code>
+              ) on <span translate="no">{metadata.gpu_name}</span> (
+              <code className="mono" translate="no">
+                {metadata.quantization}
+              </code>
+              ,{" "}
+              <span className="tabular-nums">
+                {`${metadata.sample_count} samples`}
+              </span>
+              ).
+            </span>
+          </div>
+
+          <div className="provenance-meta">
+            <span className="sha-pill tabular-nums">
+              {`Evaluated: ${formatTimestamp(metadata.evaluated_at)}`}
+            </span>
+
+            <button
+              type="button"
+              id="copy-sha-btn"
+              className="sha-pill sha-badge tabular-nums"
+              translate="no"
+              onClick={handleCopySha}
+              aria-label="Copy Held-Out Test Set SHA-256 Digest"
+            >
+              {copied ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Copy size={14} aria-hidden="true" />
+              )}
+              <span>{shaButtonLabel}</span>
+            </button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {copied ? "Copied 64-hex SHA-256 digest to clipboard." : ""}
+            </span>
+          </div>
+        </>
+      )}
     </section>
   );
 }

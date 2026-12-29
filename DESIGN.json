@@ -1,33 +1,40 @@
 {
   "meta": {
-    "name": "ToolForge Precision ML Lab Workbench Design System",
-    "version": "1.0.0",
-    "aesthetic_direction": "Precision ML Lab Workbench (Oscilloscope & W&B/Linear-inspired high-density scientific telemetry)",
+    "name": "ToolForge CRED NeoPOP Evaluation Workbench Design System",
+    "version": "2.0.0",
+    "aesthetic_direction": "CRED NeoPOP × High-Craft ML Engineering Luxury (Matte Obsidian & Warm Alabaster Plinths, Tactile 3D Extruded Controls, Editorial Serif Display & Forensic Tabular Telemetry)",
     "default_theme": "dark",
     "supported_themes": ["dark", "light"],
     "wcag_compliance_target": "WCAG 2.1 AA (>= 4.5:1 normal text, >= 3.0:1 UI components & graphical objects)"
   },
   "principles": [
-    "Telemetry first: open directly into verified benchmark deltas, hardware provenance, and 50-sample AST evidence with zero marketing fluff.",
-    "Strict numeric alignment: every metric, percentage delta, millisecond latency, token count, VRAM figure, step index, and SHA-256 hash enforces font-variant-numeric: tabular-nums lining-nums.",
-    "Dual-channel status encoding: outcome transitions (Fixed by QLoRA, Both Pass, Both Fail, Regressed) pair high-contrast color tokens with distinct geometric SVG icons and text labels so meaning never relies on color alone.",
-    "Honest provenance: placeholder fixtures trigger an unmistakable amber warning banner; real T4 runs display a cryptographic SHA-256 dataset lock badge.",
-    "Compositor-safe restraint: no decorative blurs, gradients, or transition:all; interactive state transitions animate only opacity, transform, background-color, border-color, or color and honor prefers-reduced-motion: reduce."
+    "Editorial calm meets forensic proof: monumental sentence-case Instrument Serif headlines frame hard cryptographic SHA-256 locks, 4-bit QLoRA deltas, and 50-sample AST evidence with zero SaaS marketing clichés.",
+    "Physical NeoPOP tactility: primary actions and outcome scoreboard switches use crisp architectural corners and hard-edged 4px 3D extruded bevel shadows that physically depress on hover (2px) and active/pressed states (4px).",
+    "Strict numeric discipline: every KPI percentage, basis delta, millisecond latency, VRAM figure, step index, and SHA-256 digest enforces JetBrains Mono with font-variant-numeric: tabular-nums lining-nums.",
+    "Dual-channel status encoding: outcome transitions (Fixed by QLoRA, Both Pass, Both Fail, Regressed) pair WCAG-verified NeoPOP Mint, Bone, Champagne Brass, and Vermilion Coral tokens with distinct geometric icons and text labels.",
+    "Compositor-safe restraint: zero decorative blurs, zero gradient text gimmicks, and zero transition:all; transitions animate only transform, box-shadow, opacity, background-color, border-color, or color and respect prefers-reduced-motion: reduce."
   ],
   "typography": {
     "families": {
+      "serif": {
+        "name": "Instrument Serif",
+        "stack": "'Instrument Serif', 'Playfair Display', Georgia, 'Times New Roman', serif",
+        "google_fonts_url": "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+        "weights": [400],
+        "styles": ["normal", "italic"],
+        "role": "Monumental hero statement and section display titles in calm sentence case"
+      },
       "sans": {
-        "name": "IBM Plex Sans",
-        "stack": "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-        "google_fonts_url": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
+        "name": "Plus Jakarta Sans",
+        "stack": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         "weights": [400, 500, 600, 700],
-        "role": "Application shell, section headings, filter controls, user query prose, and accessibility labels"
+        "role": "Command bar navigation, mechanical switch labels, form controls, user query prose, and accessibility labels"
       },
       "mono": {
-        "name": "IBM Plex Mono",
-        "stack": "'IBM Plex Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
+        "name": "JetBrains Mono",
+        "stack": "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace",
         "weights": [400, 500, 600],
-        "role": "KPI telemetry, metric deltas, loss/LR axis ticks, JSON Schema definitions, raw model completions, AST key-value diffs, latencies, VRAM, and SHA-256 digests"
+        "role": "KPI numerals, metric deltas, loss/LR axis ticks, JSON Schema vaults, raw model completions, AST key-value diffs, latencies, VRAM, and SHA-256 digests"
       }
     },
     "numeric_rules": {
@@ -37,6 +44,7 @@
         ".tabular-nums",
         "[data-metric]",
         "table td",
+        "table th",
         ".kpi-value",
         ".kpi-delta",
         ".latency-pill",
@@ -44,9 +52,10 @@
       ]
     },
     "scale": {
-      "display_kpi": { "size_rem": "1.75rem", "size_px": 28, "line_height": 1.15, "weight": 600, "tracking": "-0.02em", "family": "mono" },
-      "h1_workbench": { "size_rem": "1.25rem", "size_px": 20, "line_height": 1.3, "weight": 600, "tracking": "-0.015em", "family": "sans" },
-      "h2_panel": { "size_rem": "1.0rem", "size_px": 16, "line_height": 1.4, "weight": 600, "tracking": "-0.01em", "family": "sans" },
+      "hero_display": { "size_rem": "3.25rem", "size_px": 52, "line_height": 1.04, "weight": 400, "tracking": "-0.02em", "family": "serif" },
+      "section_display": { "size_rem": "1.875rem", "size_px": 30, "line_height": 1.12, "weight": 400, "tracking": "-0.015em", "family": "serif" },
+      "display_kpi": { "size_rem": "1.875rem", "size_px": 30, "line_height": 1.1, "weight": 600, "tracking": "-0.025em", "family": "mono" },
+      "h2_panel": { "size_rem": "1.0625rem", "size_px": 17, "line_height": 1.35, "weight": 600, "tracking": "-0.01em", "family": "sans" },
       "h3_subpanel": { "size_rem": "0.875rem", "size_px": 14, "line_height": 1.4, "weight": 600, "tracking": "0em", "family": "sans" },
       "body_base": { "size_rem": "0.9375rem", "size_px": 15, "line_height": 1.55, "weight": 400, "tracking": "0em", "family": "sans" },
       "body_compact": { "size_rem": "0.8125rem", "size_px": 13, "line_height": 1.5, "weight": 400, "tracking": "0em", "family": "sans" },
@@ -55,11 +64,11 @@
     }
   },
   "layout": {
-    "density": "high-density-workbench",
-    "max_container_width": "1600px",
-    "prose_max_ch": "75ch",
+    "density": "cred-neopop-architectural-workbench",
+    "max_container_width": "1560px",
+    "prose_max_ch": "72ch",
     "touch_target_min_px": 44,
-    "touch_target_compact_desktop_min_px": 32,
+    "touch_target_compact_desktop_min_px": 34,
     "breakpoints_px": {
       "xs": 375,
       "sm": 640,
@@ -76,24 +85,33 @@
       "space_5": 20,
       "space_6": 24,
       "space_8": 32,
-      "space_10": 40
+      "space_10": 40,
+      "space_12": 48
     },
     "radii_px": {
-      "xs": 4,
-      "sm": 6,
-      "md": 8,
-      "lg": 10,
+      "none": 0,
+      "xs": 2,
+      "sm": 4,
+      "md": 6,
+      "lg": 8,
       "pill": 9999
+    },
+    "neopop_elevation": {
+      "cta_offset_rest": "4px 4px 0px",
+      "cta_offset_hover": "2px 2px 0px",
+      "cta_offset_active": "0px 0px 0px",
+      "plinth_offset": "5px 5px 0px"
     }
   },
   "motion": {
     "durations_ms": {
-      "instant": 100,
-      "fast": 160,
-      "normal": 220,
-      "drawer": 260
+      "instant": 90,
+      "fast": 140,
+      "normal": 200,
+      "drawer": 240
     },
     "easings": {
+      "neopop_snap": "cubic-bezier(0.2, 0.9, 0.3, 1)",
       "out": "cubic-bezier(0.16, 1, 0.3, 1)",
       "in_out": "cubic-bezier(0.4, 0, 0.2, 1)"
     },
@@ -110,37 +128,48 @@
   },
   "themes": {
     "dark": {
+      "name": "CRED Obsidian",
       "color_scheme": "dark",
-      "meta_theme_color": "#090D16",
+      "meta_theme_color": "#0A0A0A",
       "surfaces": {
-        "bg_canvas": "#090D16",
-        "bg_panel": "#0F1624",
-        "bg_elevated": "#151E30",
-        "bg_subtle": "#1A253B",
-        "bg_code": "#0B101B"
+        "bg_canvas": "#0A0A0A",
+        "bg_panel": "#121212",
+        "bg_elevated": "#161616",
+        "bg_subtle": "#1C1C1C",
+        "bg_code": "#0D0D0D"
       },
       "text": {
-        "text_primary": "#F1F5F9",
-        "text_secondary": "#CBD5E1",
-        "text_muted": "#94A3B8"
+        "text_primary": "#F6F4EE",
+        "text_secondary": "#C8C5BC",
+        "text_muted": "#9A968C"
+      },
+      "neopop_cta": {
+        "face": "#F6F4EE",
+        "ink": "#0A0A0A",
+        "edge": "#52504A",
+        "edge_brass": "#D4AF37"
       },
       "accents": {
-        "accent_qlora": "#38BDF8",
-        "accent_qlora_hover": "#7DD3FC",
-        "accent_qlora_on_solid": "#06101E",
-        "accent_base": "#A1B2C8",
-        "accent_lr": "#C084FC",
-        "accent_val_loss": "#FBBF24"
+        "accent_qlora": "#2EE59D",
+        "accent_qlora_hover": "#5CF0B5",
+        "accent_qlora_on_solid": "#06140E",
+        "accent_brass": "#E5C158",
+        "accent_base": "#9A968C",
+        "accent_lr": "#B392F0",
+        "accent_val_loss": "#E5C158",
+        "accent_coral": "#FF6B57"
       },
       "borders": {
-        "border_control": "#64748B",
-        "border_strong": "#7C8EA6",
-        "focus_ring": "#38BDF8"
+        "border_control": "#6C6961",
+        "border_strong": "#8F8B82",
+        "focus_ring": "#2EE59D"
       },
       "alpha_dividers": {
-        "divider_subtle": "rgba(148, 163, 184, 0.18)",
-        "surface_overlay": "rgba(9, 13, 22, 0.76)",
-        "wcag_note": "Decorative structural hairlines only; all interactive controls, inputs, and status pills use borders.border_control or status.*.border (>= 3.0:1)."
+        "border_hairline": "#2B2B2B",
+        "divider_subtle": "#2B2B2B",
+        "specular_rim": "inset 0 1px 0 rgba(255, 255, 255, 0.09)",
+        "surface_overlay": "rgba(5, 5, 5, 0.82)",
+        "wcag_note": "Structural chiseled hairlines (#2B2B2B) frame architectural plinths; all interactive controls, inputs, switches, and status badges enforce borders.border_control or status.*.border (>= 3.0:1 across all 5 surfaces)."
       },
       "status": {
         "fixed": {
@@ -148,107 +177,118 @@
           "label": "Fixed by QLoRA",
           "short_code": "BASE FAIL -> FT PASS",
           "icon": "CheckCircle2",
-          "fg": "#34D399",
-          "bg": "#06281E",
-          "border": "#10B981"
+          "fg": "#2EE59D",
+          "bg": "#072117",
+          "border": "#19B376"
         },
         "both_pass": {
           "id": "both_pass",
           "label": "Both Pass",
           "short_code": "PASS -> PASS",
           "icon": "Check",
-          "fg": "#60A5FA",
-          "bg": "#0B213F",
-          "border": "#3B82F6"
+          "fg": "#F6F4EE",
+          "bg": "#171717",
+          "border": "#7A776E"
         },
         "both_fail": {
           "id": "both_fail",
           "label": "Both Fail",
           "short_code": "FAIL -> FAIL",
           "icon": "AlertTriangle",
-          "fg": "#FBBF24",
-          "bg": "#2A1E05",
-          "border": "#F59E0B"
+          "fg": "#E5C158",
+          "bg": "#241B06",
+          "border": "#C89D28"
         },
         "regressed": {
           "id": "regressed",
           "label": "Regressed",
           "short_code": "BASE PASS -> FT FAIL",
           "icon": "XOctagon",
-          "fg": "#FDA4AF",
-          "bg": "#2D0A16",
-          "border": "#FB7185"
+          "fg": "#FF6B57",
+          "bg": "#290D09",
+          "border": "#E04F3C"
         },
         "placeholder_warn": {
           "id": "placeholder_warn",
           "label": "Placeholder Telemetry (Pre-GPU Staging)",
           "icon": "AlertCircle",
-          "fg": "#FCD34D",
-          "bg": "#291D05",
-          "border": "#F59E0B"
+          "fg": "#E5C158",
+          "bg": "#211906",
+          "border": "#C89D28"
         },
         "verified_run": {
           "id": "verified_run",
           "label": "SHA-256 Verified T4 Run",
           "icon": "ShieldCheck",
-          "fg": "#34D399",
-          "bg": "#06281E",
-          "border": "#10B981"
+          "fg": "#2EE59D",
+          "bg": "#072117",
+          "border": "#19B376"
         }
       },
       "syntax_and_diff": {
-        "syntax_key": "#7DD3FC",
-        "syntax_string": "#6EE7B7",
-        "syntax_number": "#FCD34D",
-        "syntax_boolean": "#C4B5FD",
-        "syntax_null": "#FDA4AF",
-        "diff_added": { "fg": "#6EE7B7", "bg": "#06291E", "border": "#10B981" },
-        "diff_removed": { "fg": "#FDA4AF", "bg": "#2E0B16", "border": "#FB7185" }
+        "syntax_key": "#E5C158",
+        "syntax_string": "#2EE59D",
+        "syntax_number": "#B392F0",
+        "syntax_boolean": "#7DD3FC",
+        "syntax_null": "#FF6B57",
+        "diff_added": { "fg": "#2EE59D", "bg": "#072117", "border": "#19B376" },
+        "diff_removed": { "fg": "#FF6B57", "bg": "#290D09", "border": "#E04F3C" }
       },
       "charts": {
-        "series_base": "#94A3B8",
-        "series_finetuned": "#38BDF8",
-        "series_train_loss": "#38BDF8",
-        "series_val_loss": "#FBBF24",
-        "series_learning_rate": "#C084FC",
-        "grid_stroke": "rgba(148, 163, 184, 0.16)",
-        "axis_tick": "#94A3B8",
-        "tooltip_bg": "#0F1624",
-        "tooltip_border": "#64748B"
+        "series_base": "#8F8B82",
+        "series_finetuned": "#2EE59D",
+        "series_train_loss": "#2EE59D",
+        "series_val_loss": "#E5C158",
+        "series_learning_rate": "#B392F0",
+        "grid_stroke": "#242424",
+        "axis_tick": "#9A968C",
+        "tooltip_bg": "#121212",
+        "tooltip_border": "#6C6961"
       }
     },
     "light": {
+      "name": "CRED Alabaster / NeoPOP White",
       "color_scheme": "light",
-      "meta_theme_color": "#F4F7FB",
+      "meta_theme_color": "#F6F4EE",
       "surfaces": {
-        "bg_canvas": "#F4F7FB",
+        "bg_canvas": "#F6F4EE",
         "bg_panel": "#FFFFFF",
-        "bg_elevated": "#F8FAFC",
-        "bg_subtle": "#EDF2F7",
-        "bg_code": "#F1F5F9"
+        "bg_elevated": "#FAF8F3",
+        "bg_subtle": "#ECE9DF",
+        "bg_code": "#EFECE4"
       },
       "text": {
-        "text_primary": "#0F172A",
-        "text_secondary": "#283548",
-        "text_muted": "#475569"
+        "text_primary": "#0D0D0D",
+        "text_secondary": "#2E2C28",
+        "text_muted": "#59564F"
+      },
+      "neopop_cta": {
+        "face": "#0D0D0D",
+        "ink": "#F6F4EE",
+        "edge": "#8A5A00",
+        "edge_brass": "#047857"
       },
       "accents": {
-        "accent_qlora": "#0369A1",
-        "accent_qlora_hover": "#075985",
+        "accent_qlora": "#047857",
+        "accent_qlora_hover": "#065F46",
         "accent_qlora_on_solid": "#FFFFFF",
-        "accent_base": "#475569",
-        "accent_lr": "#6D28D9",
-        "accent_val_loss": "#92400E"
+        "accent_brass": "#8A5A00",
+        "accent_base": "#59564F",
+        "accent_lr": "#5B21B6",
+        "accent_val_loss": "#8A5A00",
+        "accent_coral": "#BE123C"
       },
       "borders": {
-        "border_control": "#64748B",
-        "border_strong": "#475569",
-        "focus_ring": "#0284C7"
+        "border_control": "#6E6A61",
+        "border_strong": "#0D0D0D",
+        "focus_ring": "#047857"
       },
       "alpha_dividers": {
-        "divider_subtle": "rgba(15, 23, 42, 0.10)",
-        "surface_overlay": "rgba(15, 23, 42, 0.45)",
-        "wcag_note": "Decorative structural hairlines only; all interactive controls, inputs, and status pills use borders.border_control or status.*.border (>= 3.0:1)."
+        "border_hairline": "#D8D3C8",
+        "divider_subtle": "#D8D3C8",
+        "specular_rim": "inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+        "surface_overlay": "rgba(13, 13, 13, 0.52)",
+        "wcag_note": "Structural hairlines (#D8D3C8) frame alabaster plinths; all interactive controls, inputs, switches, and status badges enforce borders.border_control or status.*.border (>= 3.0:1 across all 5 surfaces)."
       },
       "status": {
         "fixed": {
@@ -256,8 +296,8 @@
           "label": "Fixed by QLoRA",
           "short_code": "BASE FAIL -> FT PASS",
           "icon": "CheckCircle2",
-          "fg": "#065F46",
-          "bg": "#ECFDF5",
+          "fg": "#047857",
+          "bg": "#E9F8F2",
           "border": "#059669"
         },
         "both_pass": {
@@ -265,64 +305,64 @@
           "label": "Both Pass",
           "short_code": "PASS -> PASS",
           "icon": "Check",
-          "fg": "#1E40AF",
-          "bg": "#EFF6FF",
-          "border": "#2563EB"
+          "fg": "#1F1E1B",
+          "bg": "#F2EFE8",
+          "border": "#6E6A61"
         },
         "both_fail": {
           "id": "both_fail",
           "label": "Both Fail",
           "short_code": "FAIL -> FAIL",
           "icon": "AlertTriangle",
-          "fg": "#92400E",
-          "bg": "#FFFBEB",
-          "border": "#B45309"
+          "fg": "#8A5A00",
+          "bg": "#FDF5E2",
+          "border": "#B47800"
         },
         "regressed": {
           "id": "regressed",
           "label": "Regressed",
           "short_code": "BASE PASS -> FT FAIL",
           "icon": "XOctagon",
-          "fg": "#9F1239",
-          "bg": "#FFF1F2",
+          "fg": "#BE123C",
+          "bg": "#FDECEF",
           "border": "#E11D48"
         },
         "placeholder_warn": {
           "id": "placeholder_warn",
           "label": "Placeholder Telemetry (Pre-GPU Staging)",
           "icon": "AlertCircle",
-          "fg": "#92400E",
-          "bg": "#FFFBEB",
-          "border": "#B45309"
+          "fg": "#8A5A00",
+          "bg": "#FDF5E2",
+          "border": "#B47800"
         },
         "verified_run": {
           "id": "verified_run",
           "label": "SHA-256 Verified T4 Run",
           "icon": "ShieldCheck",
-          "fg": "#065F46",
-          "bg": "#ECFDF5",
+          "fg": "#047857",
+          "bg": "#E9F8F2",
           "border": "#059669"
         }
       },
       "syntax_and_diff": {
-        "syntax_key": "#0369A1",
-        "syntax_string": "#065F46",
-        "syntax_number": "#92400E",
-        "syntax_boolean": "#5B21B6",
-        "syntax_null": "#9F1239",
-        "diff_added": { "fg": "#065F46", "bg": "#DCFCE7", "border": "#059669" },
-        "diff_removed": { "fg": "#9F1239", "bg": "#FFE4E6", "border": "#E11D48" }
+        "syntax_key": "#8A5A00",
+        "syntax_string": "#047857",
+        "syntax_number": "#5B21B6",
+        "syntax_boolean": "#0369A1",
+        "syntax_null": "#BE123C",
+        "diff_added": { "fg": "#047857", "bg": "#E4F7EF", "border": "#059669" },
+        "diff_removed": { "fg": "#BE123C", "bg": "#FCE8EC", "border": "#E11D48" }
       },
       "charts": {
-        "series_base": "#475569",
-        "series_finetuned": "#0369A1",
-        "series_train_loss": "#0369A1",
-        "series_val_loss": "#92400E",
-        "series_learning_rate": "#6D28D9",
-        "grid_stroke": "rgba(15, 23, 42, 0.09)",
-        "axis_tick": "#475569",
+        "series_base": "#59564F",
+        "series_finetuned": "#047857",
+        "series_train_loss": "#047857",
+        "series_val_loss": "#8A5A00",
+        "series_learning_rate": "#5B21B6",
+        "grid_stroke": "#E2DDD2",
+        "axis_tick": "#59564F",
         "tooltip_bg": "#FFFFFF",
-        "tooltip_border": "#64748B"
+        "tooltip_border": "#6E6A61"
       }
     }
   }
