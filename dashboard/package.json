@@ -1,0 +1,74 @@
+{
+  "name": "toolforge-workbench",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Precision ML Lab Comparison Workbench for Qwen2.5-3B 4-bit NF4 QLoRA Function-Calling & Dual-Mode BFCL AST Evaluation",
+  "license": "Apache-2.0",
+  "homepage": "https://toolforge-workbench.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nithishkumar2022020/Finetuning.git",
+    "directory": "dashboard"
+  },
+  "bugs": {
+    "url": "https://github.com/nithishkumar2022020/Finetuning/issues"
+  },
+  "keywords": [
+    "llm",
+    "fine-tuning",
+    "qlora",
+    "lora",
+    "peft",
+    "qwen2.5",
+    "tool-calling",
+    "function-calling",
+    "bfcl",
+    "ast-evaluation",
+    "ast-diff",
+    "json-schema",
+    "draft-2020-12",
+    "mlops",
+    "ml-evaluation",
+    "telemetry",
+    "react",
+    "react-19",
+    "typescript",
+    "tailwindcss",
+    "recharts",
+    "wcag-2.1-aa",
+    "cloudflare-pages"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "lint": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "recharts": "^2.15.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "jsdom": "^26.0.0",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5",
+    "wrangler": "^3.109.0"
+  },
+  "overrides": {
+    "react-is": "^19.0.0"
+  }
+}

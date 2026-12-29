@@ -1,0 +1,82 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: [
+          "'IBM Plex Sans'",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "'Segoe UI'",
+          "sans-serif",
+        ],
+        mono: [
+          "'IBM Plex Mono'",
+          "'SFMono-Regular'",
+          "Consolas",
+          "'Liberation Mono'",
+          "Menlo",
+          "monospace",
+        ],
+      },
+      colors: {
+        canvas: "var(--bg-canvas)",
+        panel: "var(--bg-panel)",
+        elevated: "var(--bg-elevated)",
+        subtle: "var(--bg-subtle)",
+        code: "var(--bg-code)",
+        ink: {
+          primary: "var(--text-primary)",
+          secondary: "var(--text-secondary)",
+          muted: "var(--text-muted)",
+        },
+        accent: {
+          qlora: "var(--accent-qlora)",
+          "qlora-hover": "var(--accent-qlora-hover)",
+          "qlora-on-solid": "var(--accent-qlora-on-solid)",
+          base: "var(--accent-base)",
+          lr: "var(--accent-lr)",
+          "val-loss": "var(--accent-val-loss)",
+        },
+        line: {
+          control: "var(--border-control)",
+          strong: "var(--border-strong)",
+          focus: "var(--focus-ring)",
+          subtle: "var(--divider-subtle)",
+        },
+        status: {
+          "fixed-fg": "var(--status-fixed-fg)",
+          "fixed-bg": "var(--status-fixed-bg)",
+          "fixed-border": "var(--status-fixed-border)",
+          "both-pass-fg": "var(--status-both-pass-fg)",
+          "both-pass-bg": "var(--status-both-pass-bg)",
+          "both-pass-border": "var(--status-both-pass-border)",
+          "both-fail-fg": "var(--status-both-fail-fg)",
+          "both-fail-bg": "var(--status-both-fail-bg)",
+          "both-fail-border": "var(--status-both-fail-border)",
+          "regressed-fg": "var(--status-regressed-fg)",
+          "regressed-bg": "var(--status-regressed-bg)",
+          "regressed-border": "var(--status-regressed-border)",
+          "warn-fg": "var(--status-warn-fg)",
+          "warn-bg": "var(--status-warn-bg)",
+          "warn-border": "var(--status-warn-border)",
+          "verified-fg": "var(--status-verified-fg)",
+          "verified-bg": "var(--status-verified-bg)",
+          "verified-border": "var(--status-verified-border)",
+        },
+      },
+      maxWidth: {
+        workbench: "1600px",
+        prose: "75ch",
+      },
+      borderRadius: {
+        xs: "4px",
+        sm: "6px",
+        md: "8px",
+        lg: "10px",
+      },
+    },
+  },
+  plugins: [],
+};
