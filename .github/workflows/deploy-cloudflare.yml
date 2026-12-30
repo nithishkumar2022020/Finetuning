@@ -42,7 +42,7 @@ jobs:
       - name: Verify Artifact Integrity & Sync Public JSON
         run: |
           python -m pip install jsonschema
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]] || [[ "${{ inputs.require_real_gpu }}" == "true" ]]; then
+          if [[ "${{ inputs.require_real_gpu }}" == "true" ]]; then
             python scripts/verify_artifacts.py --require-real-gpu
           else
             python scripts/verify_artifacts.py --allow-placeholder

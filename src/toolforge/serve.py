@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from typing import Any, Literal, Protocol, runtime_checkable
 from uuid import uuid4
 
-import anyio
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -939,7 +938,7 @@ def create_app(
     async def get_health() -> StrictJSONResponse:
         request_id = f"req_{uuid4().hex[:12]}"
         try:
-            raw_health = await anyio.to_thread.run_sync(active_backend.health)
+            raw_health = await asyncio.to_thread(active_backend.health)
             validated = _coerce_backend_health(raw_health)
             return StrictJSONResponse(status_code=200, content=validated.model_dump())
         except Exception:
@@ -974,7 +973,7 @@ def create_app(
                 else None
             )
 
-            raw_comp = await anyio.to_thread.run_sync(
+            raw_comp = await asyncio.to_thread(
                 active_backend.generate_comparison,
                 payload.user_query,
                 tools_dicts,
@@ -982,7 +981,7 @@ def create_app(
             )
             comp = _coerce_compare_output(raw_comp)
             health_snapshot = _coerce_backend_health(
-                await anyio.to_thread.run_sync(active_backend.health)
+                await asyncio.to_thread(active_backend.health)
             )
 
             base_scored = score_live_output(
