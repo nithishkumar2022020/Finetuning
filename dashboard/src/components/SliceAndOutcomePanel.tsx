@@ -1,5 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, XOctagon } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -14,7 +13,6 @@ import {
   formatPct,
   formatSignedDeltaPp,
   formatSliceArgF1,
-  getOutcomeLabel,
   getSliceLabel,
 } from "../lib/formatters";
 import type {
@@ -28,10 +26,10 @@ import type {
 
 export interface SliceAndOutcomePanelProps {
   bySlice: BenchmarkReport["by_slice"];
-  outcomes: OutcomeTransitionCounts;
   totalSamples: number;
-  activeOutcome: OutcomeCategory | "all";
-  onSelectOutcome: (outcome: OutcomeCategory | "all") => void;
+  outcomes?: OutcomeTransitionCounts;
+  activeOutcome?: OutcomeCategory | "all";
+  onSelectOutcome?: (outcome: OutcomeCategory | "all") => void;
 }
 
 const SLICE_ORDER: readonly SliceName[] = [
@@ -122,10 +120,7 @@ function SliceChartTooltip({
 
 export function SliceAndOutcomePanel({
   bySlice,
-  outcomes,
   totalSamples,
-  activeOutcome,
-  onSelectOutcome,
 }: SliceAndOutcomePanelProps) {
   const [selectedMetric, setSelectedMetric] = useState<SliceMetricKey>(
     "exact_call_match_pct",
@@ -145,51 +140,21 @@ export function SliceAndOutcomePanel({
     });
   }, [bySlice, selectedMetric]);
 
-  const outcomeButtons: ReadonlyArray<{
-    key: OutcomeCategory;
-    badgeClass: string;
-    count: number;
-    icon: ReactNode;
-  }> = [
-    {
-      key: "fixed",
-      badgeClass: "badge badge-fixed",
-      count: outcomes.fixed,
-      icon: <CheckCircle2 size={13} aria-hidden="true" />,
-    },
-    {
-      key: "both_pass",
-      badgeClass: "badge badge-both_pass",
-      count: outcomes.both_pass,
-      icon: <Check size={13} aria-hidden="true" />,
-    },
-    {
-      key: "both_fail",
-      badgeClass: "badge badge-both_fail",
-      count: outcomes.both_fail,
-      icon: <AlertTriangle size={13} aria-hidden="true" />,
-    },
-    {
-      key: "regressed",
-      badgeClass: "badge badge-regressed",
-      count: outcomes.regressed,
-      icon: <XOctagon size={13} aria-hidden="true" />,
-    },
-  ];
-
-  const countsBreakdown = SLICE_ORDER.map((s) => bySlice[s].sample_count).join(
-    " / ",
-  );
-
   return (
-    <article className="panel" aria-labelledby="slice-panel-heading">
-      <div className="panel-header">
+    <section
+      id="scenarios"
+      className="chapter-section"
+      aria-labelledby="scenarios-heading"
+    >
+      <div className="chapter-header">
         <div>
-          <h2 id="slice-panel-heading" className="panel-title-serif">
-            Stratified 4-slice accuracy.
+          <h2 id="scenarios-heading" className="chapter-title">
+            Accuracy by scenario.
           </h2>
-          <p className="panel-subtitle tabular-nums">
-            {`Accuracy broken down across the 4 real-world API scenarios (${countsBreakdown} = ${formatInt(totalSamples)} test prompts). Click any outcome tile at the bottom to filter the explorer above.`}
+          <p className="chapter-subtitle">
+            How untouched Qwen2.5-3B and our fine-tuned adapter compare across
+            the four real-world API scenarios ({formatInt(totalSamples)} test
+            prompts).
           </p>
         </div>
 
@@ -216,133 +181,131 @@ export function SliceAndOutcomePanel({
         </div>
       </div>
 
-      <div className="chart-frame tabular-nums">
-        <ResponsiveContainer
-          width="100%"
-          height={195}
-          minWidth={260}
-          minHeight={195}
-        >
-          <BarChart
-            data={sliceRows}
-            margin={{ top: 8, right: 8, left: -12, bottom: 2 }}
-          >
-            <CartesianGrid
-              stroke="var(--chart-grid)"
-              strokeDasharray="3 3"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="sliceKey"
-              tick={{
-                fill: "var(--chart-axis-tick)",
-                fontSize: 10,
-                fontFamily: "var(--font-mono)",
-              }}
-              stroke="var(--divider-subtle)"
-            />
-            <YAxis
-              domain={[0, 100]}
-              tick={{
-                fill: "var(--chart-axis-tick)",
-                fontSize: 10,
-                fontFamily: "var(--font-mono)",
-              }}
-              tickFormatter={(val: number | string) => `${val}%`}
-              stroke="var(--divider-subtle)"
-              width={44}
-            />
-            <Tooltip content={<SliceChartTooltip metric={selectedMetric} />} />
-            <Bar
-              dataKey="base"
-              name="Base"
-              fill="var(--chart-series-base)"
-              radius={[2, 2, 0, 0]}
-              isAnimationActive={false}
-            />
-            <Bar
-              dataKey="finetuned"
-              name="Fine-Tuned"
-              fill="var(--chart-series-finetuned)"
-              radius={[2, 2, 0, 0]}
-              isAnimationActive={false}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <div className="scenarios-grid">
+        <div className="panel">
+          <div className="legend-row">
+            <span className="legend-item">
+              <span
+                className="swatch"
+                style={{ backgroundColor: "var(--chart-series-base)" }}
+              />
+              <span>Base (Untouched Qwen2.5-3B)</span>
+            </span>
+            <span className="legend-item">
+              <span
+                className="swatch"
+                style={{ backgroundColor: "var(--chart-series-finetuned)" }}
+              />
+              <span>Fine-Tuned (ToolForge QLoRA)</span>
+            </span>
+          </div>
 
-      <div style={{ overflowX: "auto" }}>
-        <table
-          className="ast-table tabular-nums"
-          aria-label="Per-Slice Metric Breakdown"
-        >
-          <thead>
-            <tr>
-              <th scope="col">Slice</th>
-              <th scope="col">Base</th>
-              <th scope="col">Fine-Tuned</th>
-              <th scope="col">Delta</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sliceRows.map((row) => (
-              <tr key={row.sliceKey}>
-                <td>
-                  <span className="mono" translate="no">
-                    {row.sliceKey}
-                  </span>
-                  {row.sliceLabel !== row.sliceKey ? (
-                    <span
-                      style={{
-                        color: "var(--text-secondary)",
-                        marginLeft: "0.35rem",
-                      }}
-                    >
-                      {`(${row.sliceLabel})`}
-                    </span>
-                  ) : null}{" "}
-                  <span style={{ color: "var(--text-muted)" }}>
-                    {`[n=${row.sampleCount}]`}
-                  </span>
-                </td>
-                <td>{formatSliceMetricCell(selectedMetric, row.base)}</td>
-                <td>{formatSliceMetricCell(selectedMetric, row.finetuned)}</td>
-                <td>{formatSliceDeltaCell(row.delta)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div
-        className="outcome-matrix"
-        id="outcome-matrix"
-        role="group"
-        aria-label="Filter Samples by Outcome Transition"
-      >
-        {outcomeButtons.map((item) => {
-          const isSelected = activeOutcome === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className="outcome-btn"
-              data-outcome-key={item.key}
-              aria-pressed={isSelected}
-              onClick={() => onSelectOutcome(isSelected ? "all" : item.key)}
+          <div className="chart-frame tabular-nums">
+            <ResponsiveContainer
+              width="100%"
+              height={250}
+              minWidth={260}
+              minHeight={250}
             >
-              <span className={item.badgeClass}>
-                {item.icon}
-                <span>{getOutcomeLabel(item.key)}</span>
-              </span>
-              <span className="outcome-count tabular-nums">
-                {`${formatInt(item.count)} / ${formatInt(totalSamples)}`}
-              </span>
-            </button>
-          );
-        })}
+              <BarChart
+                data={sliceRows}
+                margin={{ top: 8, right: 8, left: -12, bottom: 2 }}
+              >
+                <CartesianGrid
+                  stroke="var(--chart-grid)"
+                  strokeDasharray="3 3"
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="sliceKey"
+                  tick={{
+                    fill: "var(--chart-axis-tick)",
+                    fontSize: 10,
+                    fontFamily: "var(--font-mono)",
+                  }}
+                  stroke="var(--divider-subtle)"
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{
+                    fill: "var(--chart-axis-tick)",
+                    fontSize: 10,
+                    fontFamily: "var(--font-mono)",
+                  }}
+                  tickFormatter={(val: number | string) => `${val}%`}
+                  stroke="var(--divider-subtle)"
+                  width={44}
+                />
+                <Tooltip
+                  content={<SliceChartTooltip metric={selectedMetric} />}
+                />
+                <Bar
+                  dataKey="base"
+                  name="Base"
+                  fill="var(--chart-series-base)"
+                  radius={[2, 2, 0, 0]}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="finetuned"
+                  name="Fine-Tuned"
+                  fill="var(--chart-series-finetuned)"
+                  radius={[2, 2, 0, 0]}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="panel" style={{ justifyContent: "center" }}>
+          <div style={{ overflowX: "auto" }}>
+            <table
+              className="ast-table tabular-nums"
+              aria-label="Per-Slice Metric Breakdown"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Slice</th>
+                  <th scope="col">Base</th>
+                  <th scope="col">Fine-Tuned</th>
+                  <th scope="col">Delta</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sliceRows.map((row) => (
+                  <tr key={row.sliceKey}>
+                    <td>
+                      <span className="mono" translate="no">
+                        {row.sliceKey}
+                      </span>
+                      {row.sliceLabel !== row.sliceKey ? (
+                        <span
+                          style={{
+                            color: "var(--text-secondary)",
+                            marginLeft: "0.35rem",
+                          }}
+                        >
+                          {`(${row.sliceLabel})`}
+                        </span>
+                      ) : null}{" "}
+                      <span style={{ color: "var(--text-muted)" }}>
+                        {`[n=${row.sampleCount}]`}
+                      </span>
+                    </td>
+                    <td>{formatSliceMetricCell(selectedMetric, row.base)}</td>
+                    <td>
+                      {formatSliceMetricCell(selectedMetric, row.finetuned)}
+                    </td>
+                    <td>{formatSliceDeltaCell(row.delta)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
-    </article>
+    </section>
   );
 }
 

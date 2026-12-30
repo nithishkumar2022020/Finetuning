@@ -1,4 +1,4 @@
-import { ExternalLink, Moon, Play, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import type {
   BenchmarkMetadata,
   LoraConfigTelemetry,
@@ -6,26 +6,38 @@ import type {
 } from "../types/schemas";
 
 export interface TopCommandBarProps {
-  metadata: BenchmarkMetadata;
-  loraConfig: LoraConfigTelemetry;
   theme: ThemeMode;
   onToggleTheme: () => void;
   bridgeConnected: boolean;
   onOpenLiveDrawer: () => void;
+  activeChapter?: string;
+  onSelectChapter?: (chapterId: string) => void;
+  metadata?: BenchmarkMetadata;
+  loraConfig?: LoraConfigTelemetry;
 }
 
-const COLAB_NOTEBOOK_URL =
-  "https://colab.research.google.com/github/nithishkumar2022020/Finetuning/blob/main/notebooks/qwen25_3b_qlora_toolforge.ipynb";
+const CHAPTER_NAV_ITEMS: ReadonlyArray<{
+  id: string;
+  label: string;
+  href: string;
+}> = [
+  { id: "welcome", label: "Welcome", href: "#welcome" },
+  { id: "before-after", label: "Before & After", href: "#before-after" },
+  { id: "scoreboard", label: "Scoreboard", href: "#scoreboard" },
+  { id: "forensic-50", label: "50 Prompts", href: "#forensic-50" },
+  { id: "scenarios", label: "Scenarios", href: "#scenarios" },
+  { id: "training", label: "Training", href: "#training" },
+  { id: "try-it", label: "Try It", href: "#try-it" },
+];
 
 export function TopCommandBar({
-  metadata,
-  loraConfig,
   theme,
   onToggleTheme,
   bridgeConnected,
   onOpenLiveDrawer,
+  activeChapter,
+  onSelectChapter,
 }: TopCommandBarProps) {
-  const hfRepoUrl = `https://huggingface.co/${metadata.adapter_repo}`;
   const nextThemeLabel = theme === "dark" ? "Light" : "Dark";
   const nextThemeAria =
     theme === "dark"
@@ -76,57 +88,29 @@ export function TopCommandBar({
               </svg>
             </span>
 
-            <div>
-              <span className="brand-title">
-                <span translate="no">ToolForge</span>
-              </span>
-              <div
-                className="brand-sub"
-                title={`${metadata.base_model} · 4-bit nf4 QLoRA (r=${loraConfig.r}, \u03b1=${loraConfig.lora_alpha})`}
-              >
-                <span>
-                  Qwen2.5-3B Fine-Tuned for Reliable API &amp; Tool Calling
-                </span>
-              </div>
-            </div>
+            <span className="brand-title">
+              <span translate="no">ToolForge</span>
+            </span>
           </div>
 
-          <nav aria-label="Workbench Sections" className="nav-jump-rail">
-            <a href="#hero-overview" className="nav-jump-link">
-              What It Does
-            </a>
-            <a href="#how-it-works" className="nav-jump-link">
-              How to Use
-            </a>
-            <a href="#forensic-50" className="nav-jump-link">
-              Compare 50 Examples
-            </a>
-            <a href="#kpi-section" className="nav-jump-link">
-              Metrics &amp; Training
-            </a>
+          <nav aria-label="Page Chapters" className="nav-jump-rail">
+            {CHAPTER_NAV_ITEMS.map((item) => {
+              const isActive = activeChapter === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={item.href}
+                  className={"nav-jump-link" + (isActive ? " is-active" : "")}
+                  aria-current={isActive ? "true" : undefined}
+                  onClick={() => onSelectChapter?.(item.id)}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
           <div className="toolbar-actions">
-            <a
-              className="btn"
-              href={COLAB_NOTEBOOK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Play size={14} aria-hidden="true" />
-              <span>Train on Free Colab</span>
-            </a>
-
-            <a
-              className="btn"
-              href={hfRepoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ExternalLink size={14} aria-hidden="true" />
-              <span>HF Model</span>
-            </a>
-
             <button
               type="button"
               className="btn"
@@ -155,7 +139,7 @@ export function TopCommandBar({
                 className={"status-dot" + (bridgeConnected ? " online" : "")}
                 aria-hidden="true"
               />
-              <span>Try Custom Prompt</span>
+              <span>Try Prompt</span>
             </button>
           </div>
         </div>

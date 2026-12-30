@@ -452,338 +452,152 @@ export function makeTrainingMetricsFixture(
   };
 }
 
-describe("Workbench <App /> integration", () => {
+describe("Workbench <App /> Phase 10 Single-Purpose Chapters", () => {
   beforeEach(() => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("renders Placeholder Telemetry warning banner and Colab notebook CTA when is_placeholder is true", () => {
+  it("renders minimal TopCommandBar with <nav aria-label='Page Chapters'>, exact 7 links, #theme-toggle-btn, #open-live-drawer-btn ('Try Prompt'), and zero Colab/HF links in <header>", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const header = container.querySelector<HTMLElement>("header.topbar")!;
+    expect(header).not.toBeNull();
+    expect(header.querySelector(".brand-title")).toHaveTextContent("ToolForge");
+    expect(header.querySelector(".brand-sub")).toBeNull();
+
+    const navRail = screen.getByRole("navigation", {
+      name: "Page Chapters",
+    });
+    expect(navRail).toHaveClass("nav-jump-rail");
+
+    const links = within(navRail).getAllByRole("link");
+    expect(links).toHaveLength(7);
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Welcome", "#welcome"],
+      ["Before & After", "#before-after"],
+      ["Scoreboard", "#scoreboard"],
+      ["50 Prompts", "#forensic-50"],
+      ["Scenarios", "#scenarios"],
+      ["Training", "#training"],
+      ["Try It", "#try-it"],
+    ]);
+
+    expect(
+      header.querySelector<HTMLButtonElement>("#theme-toggle-btn"),
+    ).not.toBeNull();
+
+    const tryPromptBtn = header.querySelector<HTMLButtonElement>(
+      "#open-live-drawer-btn",
+    );
+    expect(tryPromptBtn).not.toBeNull();
+    expect(tryPromptBtn).toHaveTextContent("Try Prompt");
+
+    // External Colab & Hugging Face links live exclusively in Chapter 7 (#try-it), never in <header>
+    expect(
+      header.querySelectorAll(
+        'a[href*="colab.research.google.com"], a[href*="huggingface.co"]',
+      ),
+    ).toHaveLength(0);
+  });
+
+  it("renders Chapter 1 (#welcome.welcome-stage) as an uncluttered Welcome screen with zero <pre> code blocks and zero #provenance-banner", () => {
     const report = makeBenchmarkReportFixture(true);
     const metrics = makeTrainingMetricsFixture(true);
 
-    render(<App initialReport={report} initialMetrics={metrics} />);
-
-    const banner = screen.getByRole("region", {
-      name: "Benchmark Provenance Status",
-    });
-    expect(banner).toHaveClass("is-placeholder");
-    expect(
-      within(banner).getByText("Placeholder Telemetry (Pre-GPU Staging)"),
-    ).toBeInTheDocument();
-
-    const colabCta = within(banner).getByRole("link", {
-      name: /Run 1-Click Colab T4 Notebook to Populate Real GPU Weights/i,
-    });
-    expect(colabCta).toHaveAttribute(
-      "href",
-      expect.stringContaining("colab.research.google.com"),
-    );
-  });
-
-  it("renders SHA-256 Verified T4 Run badge and copies 64-hex SHA-256 via #copy-sha-btn when is_placeholder is false", async () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
     const { container } = render(
       <App initialReport={report} initialMetrics={metrics} />,
     );
 
-    const banner = screen.getByRole("region", {
-      name: "Benchmark Provenance Status",
-    });
-    expect(banner).not.toHaveClass("is-placeholder");
-    expect(
-      within(banner).getByText("SHA-256 Verified T4 Run"),
-    ).toBeInTheDocument();
-
-    const copyBtn = container.querySelector<HTMLButtonElement>("#copy-sha-btn");
-    expect(copyBtn).not.toBeNull();
-    expect(copyBtn!.textContent).toContain("a1b2c3d4e5f6…def0");
-
-    fireEvent.click(copyBtn!);
-
-    expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(TEST_SHA256);
-    expect(copyBtn!.textContent).toContain("Copied 64-hex SHA-256!");
-  });
-
-  it("renders CRED Hero Scoreboard Plinth and TopCommandBar navigation jump rail cleanly", () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
-    const { container } = render(
-      <App initialReport={report} initialMetrics={metrics} />,
-    );
-
-    const heroStage = container.querySelector<HTMLElement>(
-      "#hero-overview.cred-hero-stage",
-    );
-    expect(heroStage).not.toBeNull();
-    expect(
-      within(heroStage!).getByRole("heading", {
-        name: /Small AI models break APIs\. We trained one that doesn.t\./i,
-      }),
-    ).toBeInTheDocument();
-
-    const scoreboard = screen.getByRole("complementary", {
-      name: "Base vs ToolForge QLoRA Scoreboard",
-    });
-    expect(scoreboard).toHaveAttribute("id", "hero-interactive-demo");
-    expect(scoreboard).toHaveClass("neopop-scoreboard-plinth");
-    expect(within(scoreboard).getByText("96.0%")).toBeInTheDocument();
-    expect(within(scoreboard).getByText("+52.0 pp")).toBeInTheDocument();
-    expect(within(scoreboard).getByText("57.09 MiB")).toBeInTheDocument();
-
-    const navRail = screen.getByRole("navigation", {
-      name: "Workbench Sections",
-    });
-    expect(navRail).toHaveClass("nav-jump-rail");
-    expect(
-      within(navRail).getByRole("link", { name: "What It Does" }),
-    ).toHaveAttribute("href", "#hero-overview");
-    expect(
-      within(navRail).getByRole("link", { name: "How to Use" }),
-    ).toHaveAttribute("href", "#how-it-works");
-    expect(
-      within(navRail).getByRole("link", { name: "Compare 50 Examples" }),
-    ).toHaveAttribute("href", "#forensic-50");
-    expect(
-      within(navRail).getByRole("link", { name: "Metrics & Training" }),
-    ).toHaveAttribute("href", "#kpi-section");
-
-    const tryCustomBtn = container.querySelector<HTMLButtonElement>(
-      "#open-live-drawer-btn",
-    );
-    expect(tryCustomBtn).not.toBeNull();
-    expect(tryCustomBtn).toHaveTextContent("Try Custom Prompt");
-
-    const dialog =
-      container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
-    expect(dialog.open).toBe(false);
-    fireEvent.click(tryCustomBtn!);
-    expect(dialog.open).toBe(true);
-  });
-
-  it("renders all 6 KPI Delta Strip cards including LoRA trainable params 29,933,568", () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
-    const { container } = render(
-      <App initialReport={report} initialMetrics={metrics} />,
-    );
-
-    const kpiStrip = container.querySelector<HTMLElement>("#kpi-strip");
-    expect(kpiStrip).not.toBeNull();
-
-    const articles = within(kpiStrip!).getAllByRole("article");
-    expect(articles).toHaveLength(6);
-
-    const expectedLabels = [
-      "Strict Schema Validity",
-      "Exact Call Match (AST)",
-      "Argument Micro-F1",
-      "Abstention Specificity",
-      "p50 / p95 Latency",
-      "Peak VRAM & LoRA Params",
-    ];
-    for (const label of expectedLabels) {
-      expect(within(kpiStrip!).getByText(label)).toBeInTheDocument();
-    }
-
-    expect(
-      within(kpiStrip!).getByText(/29,933,568 params \(0\.96%\)/),
-    ).toBeInTheDocument();
-  });
-
-  it("renders 'N/A (0 expected args)' for abstention when 'arg_micro_f1_pct' is selected in #slice-metric-select", () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
-    const { container } = render(
-      <App initialReport={report} initialMetrics={metrics} />,
-    );
-
-    const metricSelect = container.querySelector<HTMLSelectElement>(
-      "#slice-metric-select",
-    );
-    expect(metricSelect).not.toBeNull();
-
-    fireEvent.change(metricSelect!, {
-      target: { value: "arg_micro_f1_pct" },
-    });
-    expect(metricSelect!.value).toBe("arg_micro_f1_pct");
-
-    const sliceTable = screen.getByRole("table", {
-      name: "Per-Slice Metric Breakdown",
-    });
-    const rows = within(sliceTable).getAllByRole("row");
-    const abstentionRow = rows.find((row) =>
-      row.textContent?.includes("abstention"),
-    );
-    expect(abstentionRow).toBeDefined();
-
-    const cells = within(abstentionRow!).getAllByRole("cell");
-    expect(cells[1]).toHaveTextContent("N/A (0 expected args)");
-    expect(cells[2]).toHaveTextContent("N/A (0 expected args)");
-    expect(cells[3]).toHaveTextContent("N/A (0 expected args)");
-    expect(abstentionRow!.textContent).not.toContain("0.0%");
-    expect(abstentionRow!.textContent).not.toContain("NaN%");
-  });
-
-  it("toggles data-theme, <meta name='theme-color'> (#0A0A0A / #F6F4EE), and localStorage 'toolforge-theme' when clicking #theme-toggle-btn", () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
-    const { container } = render(
-      <App initialReport={report} initialMetrics={metrics} />,
-    );
-
-    const metaTheme = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]',
-    );
-    expect(metaTheme).not.toBeNull();
-    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(metaTheme!.getAttribute("content")).toBe("#0A0A0A");
-    expect(window.localStorage.getItem("toolforge-theme")).toBe("dark");
-
-    const toggleBtn =
-      container.querySelector<HTMLButtonElement>("#theme-toggle-btn");
-    expect(toggleBtn).not.toBeNull();
-
-    fireEvent.click(toggleBtn!);
-
-    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(metaTheme!.getAttribute("content")).toBe("#F6F4EE");
-    expect(window.localStorage.getItem("toolforge-theme")).toBe("light");
-
-    fireEvent.click(toggleBtn!);
-
-    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(metaTheme!.getAttribute("content")).toBe("#0A0A0A");
-    expect(window.localStorage.getItem("toolforge-theme")).toBe("dark");
-  });
-
-  it("renders WorkbenchLoadErrorCard mentioning `make sync-data` when initialReport is omitted and fetch returns HTTP 500", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response("Internal Server Error", {
-        status: 500,
-        statusText: "Internal Server Error",
-      }),
-    );
-
-    render(<App />);
-
-    const alertCard = await screen.findByRole("alert");
-    expect(
-      within(alertCard).getByText("Benchmark Telemetry Load Failure"),
-    ).toBeInTheDocument();
-    expect(alertCard.textContent).toContain("HTTP 500");
-    expect(alertCard.textContent).toContain("make sync-data");
-    expect(fetchMock).toHaveBeenCalled();
-
-    await waitFor(() => {
-      expect(
-        within(alertCard).getByRole("button", {
-          name: /Retry Telemetry Fetch/i,
-        }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("opens and closes the Live GPU Playground <dialog> via #open-live-drawer-btn and #close-drawer-btn", () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
-    const { container } = render(
-      <App initialReport={report} initialMetrics={metrics} />,
-    );
-
-    const dialog =
-      container.querySelector<HTMLDialogElement>("#live-gpu-drawer");
-    const openBtn = container.querySelector<HTMLButtonElement>(
-      "#open-live-drawer-btn",
-    );
-    const closeBtn =
-      container.querySelector<HTMLButtonElement>("#close-drawer-btn");
-
-    expect(dialog).not.toBeNull();
-    expect(openBtn).not.toBeNull();
-    expect(closeBtn).not.toBeNull();
-    expect(dialog!.open).toBe(false);
-
-    fireEvent.click(openBtn!);
-    expect(dialog!.open).toBe(true);
-    expect(container.querySelector(".garage-ticket")).not.toBeNull();
-
-    fireEvent.click(closeBtn!);
-    expect(dialog!.open).toBe(false);
-  });
-
-  it("loads the selected sample preset into LiveGpuPlaygroundDrawer when clicking 'Test in Live Playground'", () => {
-    const report = makeBenchmarkReportFixture(false);
-    const metrics = makeTrainingMetricsFixture(false);
-
-    const { container } = render(
-      <App initialReport={report} initialMetrics={metrics} />,
-    );
-
-    const testInLiveBtn = screen.getByRole("button", {
-      name: /Test in Live Playground/i,
-    });
-    fireEvent.click(testInLiveBtn);
-
-    const dialog =
-      container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
-    expect(dialog.open).toBe(true);
-
-    const presetSelect = container.querySelector<HTMLSelectElement>(
-      "#live-preset-select",
+    const welcomeStage = container.querySelector<HTMLElement>(
+      "section#welcome.welcome-stage",
     )!;
-    const queryTextarea =
-      container.querySelector<HTMLTextAreaElement>("#live-query-input")!;
-    expect(presetSelect.value).toBe("tf_test_001");
-    expect(queryTextarea.value).toBe(
-      "Fetch Q3 quarterly revenue and EPS for NVDA.",
+    expect(welcomeStage).not.toBeNull();
+
+    expect(
+      within(welcomeStage).getByRole("heading", {
+        level: 1,
+        name: "Small AI models break APIs. ToolForge fixes that.",
+      }),
+    ).toBeInTheDocument();
+
+    const lead = welcomeStage.querySelector(".welcome-lead");
+    expect(lead).not.toBeNull();
+    expect(lead!.textContent).toContain("Out-of-the-box 3B open-source models");
+    expect(lead!.textContent).toContain("44% to 96%");
+
+    const stepCards = welcomeStage.querySelectorAll<HTMLElement>(
+      ".welcome-step-card",
     );
-  });
+    expect(stepCards).toHaveLength(3);
+    expect(stepCards[0].textContent).toContain("01");
+    expect(stepCards[0].textContent).toContain("See Before vs. After");
+    expect(stepCards[1].textContent).toContain("02");
+    expect(stepCards[1].textContent).toContain("Browse All 50 Prompts");
+    expect(stepCards[2].textContent).toContain("03");
+    expect(stepCards[2].textContent).toContain("Train or Test Your Own");
 
-  it("recovers from runtime rendering errors via WorkbenchErrorBoundary", () => {
-    const consoleSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    let shouldThrow = true;
-
-    function FlakyChild() {
-      if (shouldThrow) {
-        throw new Error("Synthetic child component crash");
-      }
-      return <div data-testid="recovered-child">Recovered cleanly</div>;
+    // Zero buttons inside step cards
+    for (const card of stepCards) {
+      expect(card.querySelectorAll("button, a")).toHaveLength(0);
     }
 
-    render(
-      <WorkbenchErrorBoundary>
-        <FlakyChild />
-      </WorkbenchErrorBoundary>,
+    const startBtn = welcomeStage.querySelector<HTMLButtonElement>(
+      "#welcome-start-btn",
     );
+    expect(startBtn).not.toBeNull();
+    expect(startBtn).toHaveTextContent("Start Exploring ↓");
+    fireEvent.click(startBtn!);
 
-    const alertCard = screen.getByRole("alert");
-    expect(
-      within(alertCard).getByText("Benchmark Telemetry Load Failure"),
-    ).toBeInTheDocument();
-    expect(alertCard.textContent).toContain("Synthetic child component crash");
-
-    shouldThrow = false;
-    fireEvent.click(
-      within(alertCard).getByRole("button", { name: /Retry Telemetry Fetch/i }),
+    const jumpPromptsBtn = welcomeStage.querySelector<HTMLElement>(
+      "#welcome-jump-prompts-btn",
     );
-
-    expect(screen.getByTestId("recovered-child")).toHaveTextContent(
-      "Recovered cleanly",
+    expect(jumpPromptsBtn).not.toBeNull();
+    expect(jumpPromptsBtn).toHaveTextContent(
+      "Jump straight to all 50 prompts ↓",
     );
-    consoleSpy.mockRestore();
+    fireEvent.click(jumpPromptsBtn!);
+
+    // Strict Screen 1 restraint: ZERO <pre> blocks and ZERO #provenance-banner inside #welcome
+    expect(welcomeStage.querySelectorAll("pre")).toHaveLength(0);
+    expect(welcomeStage.querySelector("#provenance-banner")).toBeNull();
   });
 
-  it("switches all 4 scenario tabs in HeroInteractiveDemo and selects the sample in #forensic-50 via hero CTAs", () => {
+  it("renders all 7 single-purpose chapters in exact vertical order and keeps #outcome-matrix strictly unique", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const chapterSections = Array.from(
+      container.querySelectorAll<HTMLElement>("main#main-workbench > section"),
+    );
+    expect(chapterSections.map((s) => s.id)).toEqual([
+      "welcome",
+      "before-after",
+      "scoreboard",
+      "forensic-50",
+      "scenarios",
+      "training",
+      "try-it",
+    ]);
+
+    // Only ONE #outcome-matrix exists in the entire document (inside Chapter 4 #forensic-50)
+    const outcomeMatrices = container.querySelectorAll("#outcome-matrix");
+    expect(outcomeMatrices).toHaveLength(1);
+    expect(
+      container.querySelector("#forensic-50 #outcome-matrix"),
+    ).not.toBeNull();
+    expect(container.querySelector("#scenarios #outcome-matrix")).toBeNull();
+  });
+
+  it("renders Chapter 2 (#before-after.chapter-section) with 4 scenario tabs and opens active sample in #forensic-50 via #hero-inspect-diff-btn", () => {
     const baseReport = makeBenchmarkReportFixture(false);
     const report: BenchmarkReport = {
       ...baseReport,
@@ -886,56 +700,66 @@ describe("Workbench <App /> integration", () => {
       <App initialReport={report} initialMetrics={metrics} />,
     );
 
-    const heroDemo = container.querySelector<HTMLElement>(
+    const beforeAfterSection = container.querySelector<HTMLElement>(
+      "section#before-after.chapter-section",
+    )!;
+    expect(beforeAfterSection).not.toBeNull();
+    expect(
+      within(beforeAfterSection).getByRole("heading", {
+        level: 2,
+        name: "Before vs. after fine-tuning.",
+      }),
+    ).toBeInTheDocument();
+
+    const heroDemo = beforeAfterSection.querySelector<HTMLElement>(
       "#hero-interactive-demo",
     )!;
     expect(heroDemo).not.toBeNull();
 
     const tabs = within(heroDemo).getAllByRole("tab");
     expect(tabs).toHaveLength(4);
-    expect(tabs[0]).toHaveTextContent(/1\.\s*Stops Fake Fields/i);
-    expect(tabs[1]).toHaveTextContent(/2\.\s*Drops Chatty Wrapper/i);
-    expect(tabs[2]).toHaveTextContent(/3\.\s*Runs Parallel Calls/i);
-    expect(tabs[3]).toHaveTextContent(/4\.\s*Knows When to Refuse/i);
+    expect(tabs[0]).toHaveTextContent("1. Fake Fields");
+    expect(tabs[1]).toHaveTextContent("2. Chatty Text");
+    expect(tabs[2]).toHaveTextContent("3. Parallel Calls");
+    expect(tabs[3]).toHaveTextContent("4. Knowing When to Refuse");
 
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(heroDemo.textContent).toContain("SFO to NRT");
 
-    // Switch to Tab 2 (Drops Chatty Wrapper)
     fireEvent.click(tabs[1]);
     expect(tabs[1]).toHaveAttribute("aria-selected", "true");
     expect(heroDemo.textContent).toContain("NVDA");
 
-    // Switch to Tab 3 (Runs Parallel Calls)
     fireEvent.click(tabs[2]);
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
     expect(heroDemo.textContent).toContain("NVDA and AMD in parallel");
 
-    // Switch to Tab 4 (Knows When to Refuse) and inspect full diff in #forensic-50
     fireEvent.click(tabs[3]);
     expect(tabs[3]).toHaveAttribute("aria-selected", "true");
     expect(heroDemo.textContent).toContain("haiku about autumn leaves");
 
-    const inspectBtn = container.querySelector<HTMLButtonElement>(
+    const inspectBtn = beforeAfterSection.querySelector<HTMLButtonElement>(
       "#hero-inspect-diff-btn",
     )!;
     expect(inspectBtn).not.toBeNull();
+    expect(inspectBtn).toHaveTextContent(
+      "Open this prompt in the 50-Prompt Explorer ↓",
+    );
     fireEvent.click(inspectBtn);
 
-    const forensicSection = container.querySelector<HTMLElement>("#forensic-50")!;
+    const forensicSection =
+      container.querySelector<HTMLElement>("#forensic-50")!;
     expect(
       forensicSection.querySelector(
         '.sample-row-btn[data-sample-id="tf_test_047"][aria-current="true"]',
       ),
     ).not.toBeNull();
 
-    // Clicking primary hero CTA #hero-explore-examples-btn selects preferred fixed sample tf_test_024
-    const exploreBtn = container.querySelector<HTMLButtonElement>(
-      "#hero-explore-examples-btn",
+    // Clicking Welcome's jump prompts CTA selects preferred fixed sample tf_test_024
+    const jumpPromptsBtn = container.querySelector<HTMLElement>(
+      "#welcome-jump-prompts-btn",
     )!;
-    expect(exploreBtn).not.toBeNull();
-    fireEvent.click(exploreBtn);
-
+    fireEvent.click(jumpPromptsBtn);
     expect(
       forensicSection.querySelector(
         '.sample-row-btn[data-sample-id="tf_test_024"][aria-current="true"]',
@@ -943,7 +767,7 @@ describe("Workbench <App /> integration", () => {
     ).not.toBeNull();
   });
 
-  it("renders HowItWorksGuide (#how-it-works) 3 steps, opens #live-gpu-drawer via #guide-open-drawer-btn, and closes via #close-and-browse-btn", () => {
+  it("renders Chapter 3 (#scoreboard.chapter-section) with 6 KPI cards, .kpi-meaning explanations, and LoRA trainable params 29,933,568", () => {
     const report = makeBenchmarkReportFixture(false);
     const metrics = makeTrainingMetricsFixture(false);
 
@@ -951,58 +775,253 @@ describe("Workbench <App /> integration", () => {
       <App initialReport={report} initialMetrics={metrics} />,
     );
 
-    const guideSection =
-      container.querySelector<HTMLElement>("#how-it-works")!;
-    expect(guideSection).not.toBeNull();
+    const scoreboardSection = container.querySelector<HTMLElement>(
+      "section#scoreboard.chapter-section",
+    )!;
+    expect(scoreboardSection).not.toBeNull();
     expect(
-      within(guideSection).getByRole("heading", {
-        name: "How to use ToolForge in 3 steps.",
+      within(scoreboardSection).getByRole("heading", {
+        level: 2,
+        name: "Overall scoreboard.",
       }),
     ).toBeInTheDocument();
 
-    expect(
-      within(guideSection).getByText("Compare 50 Pre-Run Prompts"),
-    ).toBeInTheDocument();
-    expect(
-      within(guideSection).getByText("Train Your Own Model for Free"),
-    ).toBeInTheDocument();
-    expect(
-      within(guideSection).getByText("Test Your Own Custom Prompts"),
-    ).toBeInTheDocument();
+    const kpiStrip = scoreboardSection.querySelector<HTMLElement>("#kpi-strip")!;
+    expect(kpiStrip).not.toBeNull();
 
-    const jumpBtn = container.querySelector<HTMLButtonElement>(
-      "#guide-jump-examples-btn",
+    const articles = within(kpiStrip).getAllByRole("article");
+    expect(articles).toHaveLength(6);
+
+    const expectedLabels = [
+      "Strict Schema Validity",
+      "Exact Call Match (AST)",
+      "Argument Micro-F1",
+      "Abstention Specificity",
+      "p50 / p95 Latency",
+      "Peak VRAM & LoRA Params",
+    ];
+    for (const label of expectedLabels) {
+      expect(within(kpiStrip).getByText(label)).toBeInTheDocument();
+    }
+
+    expect(kpiStrip.querySelectorAll(".kpi-card .kpi-meaning")).toHaveLength(6);
+    expect(
+      within(kpiStrip).getByText(/29,933,568 params \(0\.96%\)/),
+    ).toBeInTheDocument();
+  });
+
+  it("renders Chapter 4 (#forensic-50.chapter-section) in Clean Human View by default and expands technical AST & schemas on toggle", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
     );
-    expect(jumpBtn).not.toBeNull();
-    fireEvent.click(jumpBtn!);
 
-    const openDrawerGuideBtn = container.querySelector<HTMLButtonElement>(
-      "#guide-open-drawer-btn",
+    const forensicSection = container.querySelector<HTMLElement>(
+      "section#forensic-50.chapter-section",
     )!;
-    expect(openDrawerGuideBtn).not.toBeNull();
+    expect(forensicSection).not.toBeNull();
+    expect(
+      within(forensicSection).getByRole("heading", {
+        level: 2,
+        name: "Compare all 50 test prompts.",
+      }),
+    ).toBeInTheDocument();
+
+    const toggleTechBtn = forensicSection.querySelector<HTMLButtonElement>(
+      "#toggle-tech-details-btn",
+    )!;
+    const techDrawer = forensicSection.querySelector<HTMLDivElement>(
+      "#tech-details-drawer",
+    )!;
+
+    expect(toggleTechBtn).toHaveAttribute("aria-expanded", "false");
+    expect(toggleTechBtn).toHaveTextContent(
+      "Show Technical AST & API Schemas",
+    );
+    expect(techDrawer.hidden).toBe(true);
+    expect(forensicSection.querySelectorAll("table.ast-table")).toHaveLength(0);
+    expect(forensicSection.querySelectorAll(".diagnostic-pills")).toHaveLength(
+      0,
+    );
+
+    fireEvent.click(toggleTechBtn);
+
+    expect(toggleTechBtn).toHaveAttribute("aria-expanded", "true");
+    expect(toggleTechBtn).toHaveTextContent(
+      "Hide Technical AST & API Schemas",
+    );
+    expect(techDrawer.hidden).toBe(false);
+    expect(
+      forensicSection.querySelectorAll("table.ast-table").length,
+    ).toBeGreaterThan(0);
+    expect(forensicSection.querySelectorAll(".diagnostic-pills")).toHaveLength(
+      2,
+    );
+  });
+
+  it("renders Chapter 5 (#scenarios.chapter-section) with 'N/A (0 expected args)' for abstention when 'arg_micro_f1_pct' is selected", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const scenariosSection = container.querySelector<HTMLElement>(
+      "section#scenarios.chapter-section",
+    )!;
+    expect(scenariosSection).not.toBeNull();
+    expect(
+      within(scenariosSection).getByRole("heading", {
+        level: 2,
+        name: "Accuracy by scenario.",
+      }),
+    ).toBeInTheDocument();
+
+    const metricSelect = scenariosSection.querySelector<HTMLSelectElement>(
+      "#slice-metric-select",
+    )!;
+    expect(metricSelect).not.toBeNull();
+
+    fireEvent.change(metricSelect, {
+      target: { value: "arg_micro_f1_pct" },
+    });
+    expect(metricSelect.value).toBe("arg_micro_f1_pct");
+
+    const sliceTable = within(scenariosSection).getByRole("table", {
+      name: "Per-Slice Metric Breakdown",
+    });
+    const rows = within(sliceTable).getAllByRole("row");
+    const abstentionRow = rows.find((row) =>
+      row.textContent?.includes("abstention"),
+    );
+    expect(abstentionRow).toBeDefined();
+
+    const cells = within(abstentionRow!).getAllByRole("cell");
+    expect(cells[1]).toHaveTextContent("N/A (0 expected args)");
+    expect(cells[2]).toHaveTextContent("N/A (0 expected args)");
+    expect(cells[3]).toHaveTextContent("N/A (0 expected args)");
+    expect(abstentionRow!.textContent).not.toContain("0.0%");
+    expect(abstentionRow!.textContent).not.toContain("NaN%");
+  });
+
+  it("renders Chapter 6 (#training.chapter-section) with h2 'Training curve.' and Cosine LR / Grad Norm overlay switch", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const trainingSection = container.querySelector<HTMLElement>(
+      "section#training.chapter-section",
+    )!;
+    expect(trainingSection).not.toBeNull();
+    expect(
+      within(trainingSection).getByRole("heading", {
+        level: 2,
+        name: "Training curve.",
+      }),
+    ).toBeInTheDocument();
+
+    const lrBtn = within(trainingSection).getByRole("button", {
+      name: /Cosine LR/i,
+    });
+    const gradBtn = within(trainingSection).getByRole("button", {
+      name: /Grad Norm/i,
+    });
+
+    expect(lrBtn).toHaveAttribute("aria-pressed", "true");
+    expect(gradBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(gradBtn);
+    expect(gradBtn).toHaveAttribute("aria-pressed", "true");
+    expect(lrBtn).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("renders Chapter 7 (#try-it.chapter-section) with #try-open-drawer-btn, Colab & Hugging Face links, and #provenance-banner", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const trySection = container.querySelector<HTMLElement>(
+      "section#try-it.chapter-section",
+    )!;
+    expect(trySection).not.toBeNull();
+    expect(
+      within(trySection).getByRole("heading", {
+        level: 2,
+        name: "Run it yourself or verify the dataset.",
+      }),
+    ).toBeInTheDocument();
+
+    const tryOpenBtn = trySection.querySelector<HTMLButtonElement>(
+      "#try-open-drawer-btn",
+    )!;
+    expect(tryOpenBtn).not.toBeNull();
+    expect(tryOpenBtn).toHaveTextContent("Open Live GPU Tester");
+
+    const colabLink = trySection.querySelector<HTMLAnchorElement>(
+      'a[href*="colab.research.google.com"]',
+    );
+    expect(colabLink).not.toBeNull();
+
+    const hfLink = trySection.querySelector<HTMLAnchorElement>(
+      'a[href*="huggingface.co/nithishkumar2022020/qwen25-3b-toolforge-qlora"]',
+    );
+    expect(hfLink).not.toBeNull();
+
+    const provenanceBanner =
+      trySection.querySelector<HTMLElement>("#provenance-banner");
+    expect(provenanceBanner).not.toBeNull();
+    expect(
+      provenanceBanner!.querySelector(".provenance-human-note"),
+    ).not.toBeNull();
 
     const dialog =
       container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
     expect(dialog.open).toBe(false);
 
-    fireEvent.click(openDrawerGuideBtn);
+    fireEvent.click(tryOpenBtn);
     expect(dialog.open).toBe(true);
-
-    const onboardingList = dialog.querySelector("ol.drawer-onboarding-steps");
-    expect(onboardingList).not.toBeNull();
-    expect(onboardingList!.querySelectorAll("li")).toHaveLength(3);
 
     const closeAndBrowseBtn = container.querySelector<HTMLButtonElement>(
       "#close-and-browse-btn",
     )!;
     expect(closeAndBrowseBtn).not.toBeNull();
-    expect(closeAndBrowseBtn).toHaveTextContent("Close & Browse 50 Examples");
-
     fireEvent.click(closeAndBrowseBtn);
     expect(dialog.open).toBe(false);
   });
 
-  it("renders plain-English KPI explanations (.kpi-meaning) in #kpi-section and human provenance note (.provenance-human-note)", () => {
+  it("renders Placeholder Telemetry warning banner and Colab notebook CTA inside Chapter 7 when is_placeholder is true", () => {
+    const report = makeBenchmarkReportFixture(true);
+    const metrics = makeTrainingMetricsFixture(true);
+
+    render(<App initialReport={report} initialMetrics={metrics} />);
+
+    const banner = screen.getByRole("region", {
+      name: "Benchmark Provenance Status",
+    });
+    expect(banner).toHaveClass("is-placeholder");
+    expect(
+      within(banner).getByText("Placeholder Telemetry (Pre-GPU Staging)"),
+    ).toBeInTheDocument();
+
+    const colabCta = within(banner).getByRole("link", {
+      name: /Run 1-Click Colab T4 Notebook to Populate Real GPU Weights/i,
+    });
+    expect(colabCta).toHaveAttribute(
+      "href",
+      expect.stringContaining("colab.research.google.com"),
+    );
+  });
+
+  it("renders SHA-256 Verified T4 Run badge and copies 64-hex SHA-256 via #copy-sha-btn when is_placeholder is false", () => {
     const report = makeBenchmarkReportFixture(false);
     const metrics = makeTrainingMetricsFixture(false);
 
@@ -1010,16 +1029,175 @@ describe("Workbench <App /> integration", () => {
       <App initialReport={report} initialMetrics={metrics} />,
     );
 
-    const provenanceNote = container.querySelector(
-      "#provenance-banner .provenance-human-note",
-    );
-    expect(provenanceNote).not.toBeNull();
-    expect(provenanceNote!.textContent).toContain("no GPU or login needed");
-
-    const kpiSection = container.querySelector<HTMLElement>("#kpi-section");
-    expect(kpiSection).not.toBeNull();
+    const banner = screen.getByRole("region", {
+      name: "Benchmark Provenance Status",
+    });
+    expect(banner).not.toHaveClass("is-placeholder");
     expect(
-      kpiSection!.querySelectorAll(".kpi-card .kpi-meaning"),
-    ).toHaveLength(6);
+      within(banner).getByText("SHA-256 Verified T4 Run"),
+    ).toBeInTheDocument();
+
+    const copyBtn = container.querySelector<HTMLButtonElement>("#copy-sha-btn");
+    expect(copyBtn).not.toBeNull();
+    expect(copyBtn!.textContent).toContain("a1b2c3d4e5f6…def0");
+
+    fireEvent.click(copyBtn!);
+
+    expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(TEST_SHA256);
+    expect(copyBtn!.textContent).toContain("Copied 64-hex SHA-256!");
+  });
+
+  it("toggles data-theme, <meta name='theme-color'> (#0A0A0A / #F6F4EE), and localStorage 'toolforge-theme' when clicking #theme-toggle-btn", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const metaTheme = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    expect(metaTheme).not.toBeNull();
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(metaTheme!.getAttribute("content")).toBe("#0A0A0A");
+    expect(window.localStorage.getItem("toolforge-theme")).toBe("dark");
+
+    const toggleBtn =
+      container.querySelector<HTMLButtonElement>("#theme-toggle-btn");
+    expect(toggleBtn).not.toBeNull();
+
+    fireEvent.click(toggleBtn!);
+
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(metaTheme!.getAttribute("content")).toBe("#F6F4EE");
+    expect(window.localStorage.getItem("toolforge-theme")).toBe("light");
+
+    fireEvent.click(toggleBtn!);
+
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(metaTheme!.getAttribute("content")).toBe("#0A0A0A");
+    expect(window.localStorage.getItem("toolforge-theme")).toBe("dark");
+  });
+
+  it("opens and closes the Live GPU Playground <dialog> via #open-live-drawer-btn and #close-drawer-btn", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const dialog =
+      container.querySelector<HTMLDialogElement>("#live-gpu-drawer");
+    const openBtn = container.querySelector<HTMLButtonElement>(
+      "#open-live-drawer-btn",
+    );
+    const closeBtn =
+      container.querySelector<HTMLButtonElement>("#close-drawer-btn");
+
+    expect(dialog).not.toBeNull();
+    expect(openBtn).not.toBeNull();
+    expect(closeBtn).not.toBeNull();
+    expect(dialog!.open).toBe(false);
+
+    fireEvent.click(openBtn!);
+    expect(dialog!.open).toBe(true);
+    expect(container.querySelector(".garage-ticket")).not.toBeNull();
+
+    fireEvent.click(closeBtn!);
+    expect(dialog!.open).toBe(false);
+  });
+
+  it("loads the selected sample preset into LiveGpuPlaygroundDrawer when clicking 'Try in Live GPU'", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const tryLiveBtn = screen.getByRole("button", {
+      name: /Try in Live GPU/i,
+    });
+    fireEvent.click(tryLiveBtn);
+
+    const dialog =
+      container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
+    expect(dialog.open).toBe(true);
+
+    const presetSelect = container.querySelector<HTMLSelectElement>(
+      "#live-preset-select",
+    )!;
+    const queryTextarea =
+      container.querySelector<HTMLTextAreaElement>("#live-query-input")!;
+    expect(presetSelect.value).toBe("tf_test_001");
+    expect(queryTextarea.value).toBe(
+      "Fetch Q3 quarterly revenue and EPS for NVDA.",
+    );
+  });
+
+  it("renders WorkbenchLoadErrorCard mentioning `make sync-data` when initialReport is omitted and fetch returns HTTP 500", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("Internal Server Error", {
+        status: 500,
+        statusText: "Internal Server Error",
+      }),
+    );
+
+    render(<App />);
+
+    const alertCard = await screen.findByRole("alert");
+    expect(
+      within(alertCard).getByText("Benchmark Telemetry Load Failure"),
+    ).toBeInTheDocument();
+    expect(alertCard.textContent).toContain("HTTP 500");
+    expect(alertCard.textContent).toContain("make sync-data");
+    expect(fetchMock).toHaveBeenCalled();
+
+    await waitFor(() => {
+      expect(
+        within(alertCard).getByRole("button", {
+          name: /Retry Telemetry Fetch/i,
+        }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("recovers from runtime rendering errors via WorkbenchErrorBoundary", () => {
+    const consoleSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    let shouldThrow = true;
+
+    function FlakyChild() {
+      if (shouldThrow) {
+        throw new Error("Synthetic child component crash");
+      }
+      return <div data-testid="recovered-child">Recovered cleanly</div>;
+    }
+
+    render(
+      <WorkbenchErrorBoundary>
+        <FlakyChild />
+      </WorkbenchErrorBoundary>,
+    );
+
+    const alertCard = screen.getByRole("alert");
+    expect(
+      within(alertCard).getByText("Benchmark Telemetry Load Failure"),
+    ).toBeInTheDocument();
+    expect(alertCard.textContent).toContain("Synthetic child component crash");
+
+    shouldThrow = false;
+    fireEvent.click(
+      within(alertCard).getByRole("button", { name: /Retry Telemetry Fetch/i }),
+    );
+
+    expect(screen.getByTestId("recovered-child")).toHaveTextContent(
+      "Recovered cleanly",
+    );
+    consoleSpy.mockRestore();
   });
 });

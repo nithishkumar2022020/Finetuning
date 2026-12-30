@@ -9,7 +9,6 @@ import type {
   ThemeMode,
   TrainingMetrics,
 } from "./types/schemas";
-import { formatPct } from "./lib/formatters";
 import {
   DEFAULT_URL_STATE,
   readUrlState,
@@ -17,13 +16,13 @@ import {
   type WorkbenchUrlState,
 } from "./lib/urlState";
 import { TopCommandBar } from "./components/TopCommandBar";
-import { ProvenanceBanner } from "./components/ProvenanceBanner";
+import { WelcomeSection } from "./components/WelcomeSection";
 import { HeroInteractiveDemo } from "./components/HeroInteractiveDemo";
-import { HowItWorksGuide } from "./components/HowItWorksGuide";
 import { KpiDeltaStrip } from "./components/KpiDeltaStrip";
-import { TrainingDynamicsPanel } from "./components/TrainingDynamicsPanel";
-import { SliceAndOutcomePanel } from "./components/SliceAndOutcomePanel";
 import { SampleDiffExplorer } from "./components/SampleDiffExplorer";
+import { SliceAndOutcomePanel } from "./components/SliceAndOutcomePanel";
+import { TrainingDynamicsPanel } from "./components/TrainingDynamicsPanel";
+import { TryAndVerifySection } from "./components/TryAndVerifySection";
 import { LiveGpuPlaygroundDrawer } from "./components/LiveGpuPlaygroundDrawer";
 import {
   WorkbenchErrorBoundary,
@@ -37,6 +36,27 @@ export interface AppProps {
 
 const DARK_THEME_COLOR = "#0A0A0A";
 const LIGHT_THEME_COLOR = "#F6F4EE";
+
+const CHAPTER_IDS = [
+  "welcome",
+  "before-after",
+  "scoreboard",
+  "forensic-50",
+  "scenarios",
+  "training",
+  "try-it",
+] as const;
+
+function getInitialChapter(): string {
+  if (typeof window === "undefined") {
+    return "welcome";
+  }
+  const rawHash = window.location.hash.replace(/^#/, "");
+  if (CHAPTER_IDS.includes(rawHash as (typeof CHAPTER_IDS)[number])) {
+    return rawHash;
+  }
+  return "welcome";
+}
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") {
@@ -151,6 +171,8 @@ export function App({ initialReport, initialMetrics }: AppProps) {
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [activeChapter, setActiveChapter] =
+    useState<string>(getInitialChapter);
   const [urlState, setUrlState] = useState<WorkbenchUrlState>(() =>
     readUrlState(),
   );
@@ -189,9 +211,55 @@ export function App({ initialReport, initialMetrics }: AppProps) {
     const onPopState = () => {
       setUrlState(readUrlState());
     };
+    const onHashChange = () => {
+      const rawHash = window.location.hash.replace(/^#/, "");
+      if (CHAPTER_IDS.includes(rawHash as (typeof CHAPTER_IDS)[number])) {
+        setActiveChapter(rawHash);
+      }
+    };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, []);
+
+  useEffect(() => {
+    if (isLoading || loadError || !report || !metrics) return undefined;
+    if (
+      typeof window === "undefined" ||
+      typeof document === "undefined" ||
+      typeof window.IntersectionObserver !== "function"
+    ) {
+      return undefined;
+    }
+
+    const observer = new window.IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        const topEntry = visible[0];
+        if (topEntry?.target.id) {
+          setActiveChapter(topEntry.target.id);
+        }
+      },
+      {
+        rootMargin: "-20% 0px -55% 0px",
+        threshold: [0, 0.25, 0.5],
+      },
+    );
+
+    for (const id of CHAPTER_IDS) {
+      const el = document.getElementById(id);
+      if (el) {
+        observer.observe(el);
+      }
+    }
+
+    return () => observer.disconnect();
+  }, [isLoading, loadError, report, metrics]);
 
   useEffect(() => {
     if (initialReport !== undefined && initialMetrics !== undefined) {
@@ -299,6 +367,16 @@ export function App({ initialReport, initialMetrics }: AppProps) {
     setReloadNonce((prev) => prev + 1);
   }, []);
 
+  const handleStartExploring = useCallback(() => {
+    setActiveChapter("before-after");
+    setAnnouncement("Scrolled to Before vs. After comparison.");
+    if (typeof document !== "undefined") {
+      document
+        .getElementById("before-after")
+        ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
   const handleExploreFixedExamples = useCallback(() => {
     if (!report || report.samples.length === 0) return;
     const preferredSample =
@@ -316,8 +394,9 @@ export function App({ initialReport, initialMetrics }: AppProps) {
       outcome: targetOutcome,
       sample: preferredSample.id,
     }));
+    setActiveChapter("forensic-50");
     setAnnouncement(
-      `Jumped to 50 real examples, inspecting ${preferredSample.id}.`,
+      `Jumped to 50 test prompts, inspecting ${preferredSample.id}.`,
     );
     if (typeof document !== "undefined") {
       document
@@ -339,8 +418,9 @@ export function App({ initialReport, initialMetrics }: AppProps) {
         q: "",
         sample: sample.id,
       }));
+      setActiveChapter("forensic-50");
       setAnnouncement(
-        `Inspecting sample ${sample.id} in the 50-example explorer.`,
+        `Inspecting sample ${sample.id} in the 50-Prompt Explorer.`,
       );
       if (typeof document !== "undefined") {
         document
@@ -370,6 +450,8 @@ export function App({ initialReport, initialMetrics }: AppProps) {
           onToggleTheme={handleToggleTheme}
           bridgeConnected={bridgeConnected}
           onOpenLiveDrawer={() => setIsLiveDrawerOpen(true)}
+          activeChapter={activeChapter}
+          onSelectChapter={setActiveChapter}
         />
       )}
 
@@ -378,7 +460,12 @@ export function App({ initialReport, initialMetrics }: AppProps) {
           <div
             role="status"
             aria-live="polite"
-            style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "1rem",
+              paddingTop: "2rem",
+            }}
           >
             <span className="sr-only">
               Loading ToolForge benchmark telemetry…
@@ -421,106 +508,56 @@ export function App({ initialReport, initialMetrics }: AppProps) {
           />
         ) : (
           <>
-            <section
-              id="hero-overview"
-              className="cred-hero-stage"
-              aria-label="ToolForge Executive Overview"
-            >
-              <div className="cred-hero-left">
-                <div>
-                  <h1 className="cred-display-headline">
-                    Small AI models break APIs. We trained one that doesn&apos;t.
-                  </h1>
-                  <p className="cred-hero-thesis">
-                    Out of the box, small 3B-parameter models wrap JSON in
-                    chatty text, invent fake fields, or call the wrong function.
-                    ToolForge fine-tunes Qwen2.5-3B on a free GPU so its valid
-                    API calls jump from{" "}
-                    {formatPct(report.summary.base.schema_valid_pct, 0)} to{" "}
-                    {formatPct(report.summary.finetuned.schema_valid_pct, 0)}{" "}
-                    &mdash; and lets you inspect every single fix right in your
-                    browser.
-                  </p>
-                  <div className="hero-cta-row">
-                    <button
-                      type="button"
-                      id="hero-explore-examples-btn"
-                      className="btn btn-primary"
-                      onClick={handleExploreFixedExamples}
-                    >
-                      Explore 50 Real Examples &darr;
-                    </button>
-                    <button
-                      type="button"
-                      id="hero-try-custom-btn"
-                      className="btn"
-                      onClick={() => setIsLiveDrawerOpen(true)}
-                    >
-                      Try a Custom Prompt (Live GPU)
-                    </button>
-                    <a href="#how-it-works" className="btn">
-                      How This Works (30s read) &darr;
-                    </a>
-                  </div>
-                </div>
-
-                <ProvenanceBanner
-                  metadata={report.metadata}
-                  metrics={metrics}
-                />
-              </div>
-
-              <HeroInteractiveDemo
-                samples={report.samples}
-                summary={report.summary}
-                loraConfig={metrics.lora_config}
-                onInspectSample={handleInspectSampleFromHero}
-              />
-            </section>
-
-            <HowItWorksGuide
-              onExploreExamples={handleExploreFixedExamples}
-              onOpenLiveDrawer={() => setIsLiveDrawerOpen(true)}
+            <WelcomeSection
+              summary={report.summary}
+              onStartExploring={handleStartExploring}
+              onJumpToPrompts={handleExploreFixedExamples}
             />
 
-            <div id="forensic-50">
-              <SampleDiffExplorer
-                samples={report.samples}
-                outcomesSummary={report.summary.outcomes}
-                outcomeFilter={urlState.outcome}
-                onOutcomeFilterChange={handleSelectOutcome}
-                sliceFilter={urlState.slice}
-                onSliceFilterChange={handleSliceChange}
-                diagFilter={urlState.diag}
-                onDiagFilterChange={handleDiagChange}
-                searchQuery={urlState.q}
-                onSearchQueryChange={handleSearchChange}
-                renderMode={urlState.mode}
-                onRenderModeChange={handleRenderModeChange}
-                selectedSampleId={urlState.sample}
-                onSelectSampleId={handleSelectSampleId}
-                onResetFilters={handleResetFilters}
-                onOpenInPlayground={handleOpenSampleInPlayground}
-                onAnnounce={setAnnouncement}
-              />
-            </div>
+            <HeroInteractiveDemo
+              samples={report.samples}
+              summary={report.summary}
+              loraConfig={metrics.lora_config}
+              onInspectSample={handleInspectSampleFromHero}
+            />
 
             <KpiDeltaStrip summary={report.summary} metrics={metrics} />
 
-            <section
-              id="convergence-deck"
-              className="telemetry-grid"
-              aria-label="Training Curves and Slice Accuracy"
-            >
-              <TrainingDynamicsPanel metrics={metrics} />
-              <SliceAndOutcomePanel
-                bySlice={report.by_slice}
-                outcomes={report.summary.outcomes}
-                totalSamples={report.samples.length}
-                activeOutcome={urlState.outcome}
-                onSelectOutcome={handleSelectOutcome}
-              />
-            </section>
+            <SampleDiffExplorer
+              samples={report.samples}
+              outcomesSummary={report.summary.outcomes}
+              outcomeFilter={urlState.outcome}
+              onOutcomeFilterChange={handleSelectOutcome}
+              sliceFilter={urlState.slice}
+              onSliceFilterChange={handleSliceChange}
+              diagFilter={urlState.diag}
+              onDiagFilterChange={handleDiagChange}
+              searchQuery={urlState.q}
+              onSearchQueryChange={handleSearchChange}
+              renderMode={urlState.mode}
+              onRenderModeChange={handleRenderModeChange}
+              selectedSampleId={urlState.sample}
+              onSelectSampleId={handleSelectSampleId}
+              onResetFilters={handleResetFilters}
+              onOpenInPlayground={handleOpenSampleInPlayground}
+              onAnnounce={setAnnouncement}
+            />
+
+            <SliceAndOutcomePanel
+              bySlice={report.by_slice}
+              outcomes={report.summary.outcomes}
+              totalSamples={report.samples.length}
+              activeOutcome={urlState.outcome}
+              onSelectOutcome={handleSelectOutcome}
+            />
+
+            <TrainingDynamicsPanel metrics={metrics} />
+
+            <TryAndVerifySection
+              metadata={report.metadata}
+              metrics={metrics}
+              onOpenLiveDrawer={() => setIsLiveDrawerOpen(true)}
+            />
           </>
         )}
       </main>

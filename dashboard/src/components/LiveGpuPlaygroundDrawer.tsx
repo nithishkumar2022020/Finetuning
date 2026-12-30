@@ -448,7 +448,7 @@ export function LiveGpuPlaygroundDrawer({
                     ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
                 }}
               >
-                <span>Close &amp; Browse 50 Examples</span>
+                <span>Close &amp; Browse 50 Prompts</span>
               </button>
             </div>
           </div>
@@ -657,6 +657,7 @@ export function LiveGpuPlaygroundDrawer({
               baseOutput={compareResponse.base_output}
               finetunedOutput={compareResponse.finetuned_output}
               renderMode={renderMode}
+              showTechnicalDetails={true}
               baseTitle="Live Base (Adapter Disabled)"
               finetunedTitle="Live Fine-Tuned (QLoRA Active)"
             />

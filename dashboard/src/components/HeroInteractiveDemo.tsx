@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
-import { formatPct, formatSignedDeltaPp } from "../lib/formatters";
 import type {
   BenchmarkReport,
   LoraConfigTelemetry,
   SampleEvaluation,
 } from "../types/schemas";
+import { renderHighlightedJson } from "./SideBySideAstInspector";
 
 export interface HeroInteractiveDemoProps {
   samples: SampleEvaluation[];
-  summary: BenchmarkReport["summary"];
-  loraConfig: LoraConfigTelemetry;
+  summary?: BenchmarkReport["summary"];
+  loraConfig?: LoraConfigTelemetry;
   onInspectSample: (sample: SampleEvaluation) => void;
 }
 
@@ -18,20 +18,17 @@ interface ScenarioTabDescriptor {
   sample: SampleEvaluation;
 }
 
-function truncatePrompt(text: string, maxChars = 210): string {
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (clean.length <= maxChars) {
-    return clean;
+function formatSnippet(rawText: string, strictJsonValid: boolean): string {
+  const trimmed = rawText.trim();
+  if (strictJsonValid) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      return JSON.stringify(parsed, null, 2);
+    } catch {
+      return trimmed;
+    }
   }
-  return `${clean.slice(0, maxChars).trimEnd()}…`;
-}
-
-function compactSnippet(rawText: string, maxChars = 195): string {
-  const spaced = rawText.trim().replace(/,"/g, ', "');
-  if (spaced.length <= maxChars) {
-    return spaced;
-  }
-  return `${spaced.slice(0, maxChars).trimEnd()}…`;
+  return trimmed;
 }
 
 function cleanDiffField(path: string): string {
@@ -112,16 +109,8 @@ function describeFinetunedWin(sample: SampleEvaluation): string {
   return `Clean JSON matching the exact schema in ${latencyMs} ms.`;
 }
 
-function getDeltaPillClass(delta: number): string {
-  if (delta > 0) return "delta-pill kpi-delta tabular-nums";
-  if (delta < 0) return "delta-pill negative kpi-delta tabular-nums";
-  return "delta-pill neutral kpi-delta tabular-nums";
-}
-
 export function HeroInteractiveDemo({
   samples,
-  summary,
-  loraConfig,
   onInspectSample,
 }: HeroInteractiveDemoProps) {
   const [activeIdx, setActiveIdx] = useState<number>(0);
@@ -166,10 +155,10 @@ export function HeroInteractiveDemo({
       lastFallback;
 
     return [
-      { label: "1. Stops Fake Fields", sample: tab0Sample },
-      { label: "2. Drops Chatty Wrapper", sample: tab1Sample },
-      { label: "3. Runs Parallel Calls", sample: tab2Sample },
-      { label: "4. Knows When to Refuse", sample: tab3Sample },
+      { label: "1. Fake Fields", sample: tab0Sample },
+      { label: "2. Chatty Text", sample: tab1Sample },
+      { label: "3. Parallel Calls", sample: tab2Sample },
+      { label: "4. Knowing When to Refuse", sample: tab3Sample },
     ];
   }, [samples]);
 
@@ -177,166 +166,182 @@ export function HeroInteractiveDemo({
     activeIdx >= 0 && activeIdx < scenarios.length ? activeIdx : 0;
   const activeScenario = scenarios[safeIdx];
   const activeSample = activeScenario?.sample ?? samples[0];
-  const trainableMillions = (loraConfig.trainable_params / 1_000_000).toFixed(
-    2,
-  );
 
   if (!activeSample) {
     return null;
   }
 
   return (
-    <aside
-      id="hero-interactive-demo"
-      className="neopop-scoreboard-plinth"
-      aria-label="Base vs ToolForge QLoRA Scoreboard"
+    <section
+      id="before-after"
+      className="chapter-section"
+      aria-labelledby="before-after-heading"
     >
-      <div className="scoreboard-header-row" style={{ paddingBottom: "0.55rem" }}>
-        <span
-          style={{
-            fontSize: "0.875rem",
-            fontWeight: 600,
-            color: "var(--text-primary)",
-          }}
-        >
-          See the Difference: Base AI vs. Fine-Tuned AI
-        </span>
-        <span className="meta-chip tabular-nums" translate="no">
-          {activeSample.id}
-        </span>
+      <div className="chapter-header">
+        <div>
+          <h2 id="before-after-heading" className="chapter-title">
+            Before vs. after fine-tuning.
+          </h2>
+          <p className="chapter-subtitle">
+            Pick one of the four common failure modes below to see what changed
+            on a real prompt.
+          </p>
+        </div>
       </div>
 
-      <div
-        className="hero-demo-tabs"
-        role="tablist"
-        aria-label="Real API Failure Scenarios"
-      >
-        {scenarios.map((scenario, idx) => (
+      <div id="hero-interactive-demo" className="before-after-plinth">
+        <div
+          className="hero-demo-tabs"
+          role="tablist"
+          aria-label="Real API Failure Scenarios"
+        >
+          {scenarios.map((scenario, idx) => (
+            <button
+              key={scenario.label}
+              type="button"
+              id={`hero-demo-tab-${idx}`}
+              className="hero-demo-tab"
+              role="tab"
+              aria-selected={safeIdx === idx}
+              aria-controls="hero-demo-tabpanel"
+              onClick={() => setActiveIdx(idx)}
+            >
+              {scenario.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          id="hero-demo-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`hero-demo-tab-${safeIdx}`}
+          style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+        >
+          <div className="hero-demo-prompt">
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "0.5rem",
+                marginBottom: "0.35rem",
+              }}
+            >
+              <span
+                className="hero-demo-prompt-label"
+                style={{ marginBottom: 0 }}
+              >
+                User Question
+              </span>
+              <span className="meta-chip tabular-nums" translate="no">
+                {activeSample.id}
+              </span>
+            </div>
+            <div>{activeSample.user_query.replace(/\s+/g, " ").trim()}</div>
+          </div>
+
+          <div className="hero-demo-ba-grid">
+            <div className="hero-demo-card is-before">
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "0.35rem",
+                }}
+              >
+                <span className="badge badge-regressed">
+                  &#10007; API Rejected
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  Before (Untouched Base AI)
+                </span>
+              </div>
+              <p className="hero-demo-reason">
+                {describeBaseFailure(activeSample)}
+              </p>
+              <pre className="hero-demo-snippet">
+                <code>
+                  {activeSample.base_output.strict_json_valid
+                    ? renderHighlightedJson(
+                        formatSnippet(
+                          activeSample.base_output.raw_text,
+                          activeSample.base_output.strict_json_valid,
+                        ),
+                      )
+                    : formatSnippet(
+                        activeSample.base_output.raw_text,
+                        activeSample.base_output.strict_json_valid,
+                      )}
+                </code>
+              </pre>
+            </div>
+
+            <div className="hero-demo-card is-after">
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "0.35rem",
+                }}
+              >
+                <span className="badge badge-fixed">
+                  &#10003; Valid API Call
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  After (ToolForge Fine-Tuned AI)
+                </span>
+              </div>
+              <p className="hero-demo-reason">
+                {describeFinetunedWin(activeSample)}
+              </p>
+              <pre className="hero-demo-snippet">
+                <code>
+                  {activeSample.finetuned_output.strict_json_valid
+                    ? renderHighlightedJson(
+                        formatSnippet(
+                          activeSample.finetuned_output.raw_text,
+                          activeSample.finetuned_output.strict_json_valid,
+                        ),
+                      )
+                    : formatSnippet(
+                        activeSample.finetuned_output.raw_text,
+                        activeSample.finetuned_output.strict_json_valid,
+                      )}
+                </code>
+              </pre>
+            </div>
+          </div>
+        </div>
+
+        <div className="hero-demo-footer">
           <button
-            key={scenario.label}
             type="button"
-            id={`hero-demo-tab-${idx}`}
-            className="hero-demo-tab"
-            role="tab"
-            aria-selected={safeIdx === idx}
-            aria-controls="hero-demo-tabpanel"
-            onClick={() => setActiveIdx(idx)}
+            id="hero-inspect-diff-btn"
+            className="btn"
+            onClick={() => onInspectSample(activeSample)}
           >
-            {scenario.label}
+            Open this prompt in the 50-Prompt Explorer &darr;
           </button>
-        ))}
-      </div>
-
-      <div
-        id="hero-demo-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`hero-demo-tab-${safeIdx}`}
-        style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}
-      >
-        <div className="hero-demo-prompt">
-          <span className="hero-demo-prompt-label">User Request</span>
-          <span>{truncatePrompt(activeSample.user_query)}</span>
-        </div>
-
-        <div className="hero-demo-ba-grid">
-          <div className="hero-demo-card is-before">
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "0.35rem",
-              }}
-            >
-              <span className="badge badge-regressed">&#10007; API Rejected</span>
-              <span
-                style={{
-                  fontSize: "0.71875rem",
-                  fontWeight: 600,
-                  color: "var(--text-muted)",
-                }}
-              >
-                Before (Untouched Qwen2.5-3B)
-              </span>
-            </div>
-            <p className="hero-demo-reason">
-              {describeBaseFailure(activeSample)}
-            </p>
-            <pre className="hero-demo-snippet">
-              <code>{compactSnippet(activeSample.base_output.raw_text)}</code>
-            </pre>
-          </div>
-
-          <div className="hero-demo-card is-after">
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "0.35rem",
-              }}
-            >
-              <span className="badge badge-fixed">&#10003; Exact API Match</span>
-              <span
-                style={{
-                  fontSize: "0.71875rem",
-                  fontWeight: 600,
-                  color: "var(--text-muted)",
-                }}
-              >
-                After (ToolForge QLoRA)
-              </span>
-            </div>
-            <p className="hero-demo-reason">
-              {describeFinetunedWin(activeSample)}
-            </p>
-            <pre className="hero-demo-snippet">
-              <code>
-                {compactSnippet(activeSample.finetuned_output.raw_text)}
-              </code>
-            </pre>
-          </div>
         </div>
       </div>
-
-      <div className="hero-demo-footer">
-        <div className="hero-demo-stats tabular-nums">
-          <span>
-            Valid API Calls: {formatPct(summary.base.schema_valid_pct)} &rarr;{" "}
-            <strong data-metric="true">
-              {formatPct(summary.finetuned.schema_valid_pct)}
-            </strong>{" "}
-            <span className={getDeltaPillClass(summary.deltas.schema_valid_pct)}>
-              {formatSignedDeltaPp(summary.deltas.schema_valid_pct)}
-            </span>
-          </span>
-          <span aria-hidden="true">&middot;</span>
-          <span>
-            Exact Match:{" "}
-            <strong data-metric="true">
-              {formatPct(summary.finetuned.exact_call_match_pct)}
-            </strong>
-          </span>
-          <span aria-hidden="true">&middot;</span>
-          <span
-            title={`${trainableMillions}M trainable LoRA params (${loraConfig.trainable_pct.toFixed(2)}%)`}
-          >
-            Adapter: <strong>57.09 MiB</strong> &middot; $0/mo
-          </span>
-        </div>
-
-        <button
-          type="button"
-          id="hero-inspect-diff-btn"
-          className="btn"
-          onClick={() => onInspectSample(activeSample)}
-        >
-          Inspect Full Diff in Explorer &darr;
-        </button>
-      </div>
-    </aside>
+    </section>
   );
 }
 

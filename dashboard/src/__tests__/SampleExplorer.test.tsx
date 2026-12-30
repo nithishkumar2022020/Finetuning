@@ -251,21 +251,22 @@ function buildExplorerSamples(): SampleEvaluation[] {
 }
 
 describe("SampleDiffExplorer & SideBySideAstInspector", () => {
-  it("filters samples by slice (#slice-filter), diagnostic (#diag-filter), outcome tile, search (#sample-search), and resets empty state", () => {
+  it("renders Chapter 4 (#forensic-50.chapter-section) without noisy step guide and filters samples by slice, diagnostic, outcome tile, and search", () => {
     const samples = buildExplorerSamples();
     const { container } = render(<SampleDiffExplorer samples={samples} />);
 
+    const chapterSection = container.querySelector<HTMLElement>(
+      "section#forensic-50.chapter-section",
+    );
+    expect(chapterSection).not.toBeNull();
     expect(
       screen.getByRole("heading", {
-        name: "Compare 50 real prompts: Base AI vs. Fine-Tuned AI.",
+        name: "Compare all 50 test prompts.",
       }),
     ).toBeInTheDocument();
 
-    const stepGuide = container.querySelector(".explorer-step-guide");
-    expect(stepGuide).not.toBeNull();
-    expect(stepGuide!.textContent).toContain("Step 1:");
-    expect(stepGuide!.textContent).toContain("Step 2:");
-    expect(stepGuide!.textContent).toContain("Step 3:");
+    // Noisy step guide removed for clean CRED visual discipline
+    expect(container.querySelector(".explorer-step-guide")).toBeNull();
 
     const countLabel = container.querySelector("#visible-count-label");
     expect(countLabel).toHaveTextContent("3 of 3 samples shown");
@@ -290,10 +291,11 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
       container.querySelector('.sample-row-btn[data-sample-id="tf_test_002"]'),
     ).not.toBeNull();
 
-    // Outcome switch tile filter: Fixed by QLoRA + xml_wrapped -> 0 matches (empty state)
+    // Outcome switch tile filter (#outcome-matrix): Fixed by QLoRA + xml_wrapped -> 0 matches
     const outcomeGroup = screen.getByRole("group", {
       name: "Filter by Outcome Category",
     });
+    expect(outcomeGroup).toHaveAttribute("id", "outcome-matrix");
     expect(outcomeGroup).toHaveClass("neopop-outcome-deck");
     const fixedTile = within(outcomeGroup).getByRole("button", {
       name: /Fixed by QLoRA/i,
@@ -325,6 +327,69 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     ).toBeInTheDocument();
   });
 
+  it("defaults to Clean Human View (#toggle-tech-details-btn collapsed) and reveals AST table, diagnostic pills, and schemas on click", () => {
+    const samples = buildExplorerSamples();
+    const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    const toggleTechBtn = container.querySelector<HTMLButtonElement>(
+      "#toggle-tech-details-btn",
+    );
+    const techDrawer = container.querySelector<HTMLDivElement>(
+      "#tech-details-drawer",
+    );
+
+    expect(toggleTechBtn).not.toBeNull();
+    expect(techDrawer).not.toBeNull();
+    expect(toggleTechBtn).toHaveAttribute("aria-expanded", "false");
+    expect(toggleTechBtn).toHaveAttribute(
+      "aria-controls",
+      "tech-details-drawer",
+    );
+    expect(toggleTechBtn).toHaveTextContent(
+      "Show Technical AST & API Schemas",
+    );
+    expect(techDrawer!.hidden).toBe(true);
+
+    // Clean Human View assertions: verdict callouts, speed pills, and formatted output ARE visible,
+    // while .diagnostic-pills, .schema-error-list, and table.ast-table are NOT rendered!
+    expect(screen.getByTestId("base-verdict-callout")).toBeInTheDocument();
+    expect(screen.getByTestId("qlora-verdict-callout")).toBeInTheDocument();
+    expect(screen.getByText("390 ms")).toBeInTheDocument();
+    expect(screen.getByText("260 ms")).toBeInTheDocument();
+
+    const promptBox = container.querySelector<HTMLElement>(".prompt-box")!;
+    expect(promptBox.querySelectorAll("pre")).toHaveLength(0);
+    expect(container.querySelectorAll(".compare-columns pre.code-pre")).toHaveLength(2);
+    expect(container.querySelectorAll(".diagnostic-pills")).toHaveLength(0);
+    expect(container.querySelectorAll(".schema-error-list")).toHaveLength(0);
+    expect(container.querySelectorAll("table.ast-table")).toHaveLength(0);
+
+    // Expand technical disclosure
+    fireEvent.click(toggleTechBtn!);
+
+    expect(toggleTechBtn).toHaveAttribute("aria-expanded", "true");
+    expect(toggleTechBtn).toHaveTextContent(
+      "Hide Technical AST & API Schemas",
+    );
+    expect(techDrawer!.hidden).toBe(false);
+    expect(container.querySelectorAll(".diagnostic-pills")).toHaveLength(2);
+    expect(container.querySelectorAll(".schema-error-list")).toHaveLength(1);
+    expect(container.querySelectorAll("table.ast-table")).toHaveLength(2);
+    expect(techDrawer!.textContent).toContain(
+      "Ground-Truth Expected Calls (Canonical UTF-8 Array)",
+    );
+
+    // Collapse back to Clean Human View
+    fireEvent.click(toggleTechBtn!);
+    expect(toggleTechBtn).toHaveAttribute("aria-expanded", "false");
+    expect(toggleTechBtn).toHaveTextContent(
+      "Show Technical AST & API Schemas",
+    );
+    expect(techDrawer!.hidden).toBe(true);
+    expect(container.querySelectorAll(".diagnostic-pills")).toHaveLength(0);
+    expect(container.querySelectorAll("table.ast-table")).toHaveLength(0);
+  });
+
   it("focuses #sample-search when pressing '/' globally and ignores '/' when typing inside inputs or textareas", () => {
     const samples = buildExplorerSamples();
     const { container } = render(
@@ -339,7 +404,6 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     const kbdHint = container.querySelector(".search-kbd-hint");
     expect(kbdHint).toHaveTextContent("/");
 
-    // Pressing '/' when focus is on body focuses #sample-search and prevents default
     const slashEvent = new KeyboardEvent("keydown", {
       key: "/",
       bubbles: true,
@@ -349,7 +413,6 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     expect(dispatched).toBe(false);
     expect(document.activeElement).toBe(searchInput);
 
-    // Pressing '/' while focused inside a textarea does NOT steal focus
     const externalTextarea = screen.getByTestId("external-textarea");
     externalTextarea.focus();
     expect(document.activeElement).toBe(externalTextarea);
@@ -363,7 +426,6 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     expect(textareaDispatched).toBe(true);
     expect(document.activeElement).toBe(externalTextarea);
 
-    // Pressing '/' while focused on a select element does NOT steal focus
     const sliceSelect =
       container.querySelector<HTMLSelectElement>("#slice-filter")!;
     sliceSelect.focus();
@@ -446,9 +508,14 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     );
   });
 
-  it("keeps CandidateToolsDrawer mounted with hidden when collapsed and expands syntax-highlighted JSON on #toggle-tools-btn click", () => {
+  it("expands CandidateToolsDrawer (#toggle-tools-btn -> #candidate-tools-panel) inside #tech-details-drawer with syntax-highlighted JSON", () => {
     const samples = buildExplorerSamples();
     const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    // Open technical disclosure drawer first
+    fireEvent.click(
+      container.querySelector<HTMLButtonElement>("#toggle-tech-details-btn")!,
+    );
 
     const toggleBtn =
       container.querySelector<HTMLButtonElement>("#toggle-tools-btn");
@@ -502,9 +569,13 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     expect(container.querySelector(".syntax-null")?.textContent).toBe("null");
   });
 
-  it("toggles between Parsed AST Diff (#mode-ast-btn) and Raw String Output (#mode-raw-btn)", () => {
+  it("toggles between Parsed AST Diff (#mode-ast-btn) and Raw String Output (#mode-raw-btn) when technical details are open", () => {
     const samples = buildExplorerSamples();
     const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    fireEvent.click(
+      container.querySelector<HTMLButtonElement>("#toggle-tech-details-btn")!,
+    );
 
     const astBtn = container.querySelector<HTMLButtonElement>("#mode-ast-btn")!;
     const rawBtn = container.querySelector<HTMLButtonElement>("#mode-raw-btn")!;
@@ -581,7 +652,7 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     ).toHaveLength(2);
   });
 
-  it("proves XSS inertness across syntax-highlighted JSON vaults, user_query, raw_text, candidate tools, and schema_errors", () => {
+  it("proves XSS inertness in both collapsed Clean Human View and expanded Technical AST & API Schemas view", () => {
     const xssPayload =
       '<script>window.__xss=1</script><img src=x onerror="window.__xss=1">';
 
@@ -664,20 +735,29 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
       <SampleDiffExplorer samples={[adversarialSample]} />,
     );
 
-    // Expand candidate tools schema drawer so syntax-highlighted schema JSON is visible too
-    const toggleBtn =
-      container.querySelector<HTMLButtonElement>("#toggle-tools-btn")!;
-    fireEvent.click(toggleBtn);
-
-    // Verify literal text is escaped inside syntax-string spans and zero executable nodes exist
+    // 1. Collapsed Clean Human View inertness check
     expect(container.querySelectorAll(".syntax-string").length).toBeGreaterThan(0);
     expect(container.textContent).toContain("<script>window.__xss=1</script>");
-    expect(container.textContent).toContain('onerror=');
+    expect(container.textContent).toContain("onerror=");
     expect(container.querySelectorAll("script").length).toBe(0);
     expect(container.querySelectorAll("img[onerror]").length).toBe(0);
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
 
-    // Switch to Raw String Output mode and re-verify inertness
+    // 2. Expanded Technical AST & API Schemas + CandidateToolsDrawer inertness check
+    fireEvent.click(
+      container.querySelector<HTMLButtonElement>("#toggle-tech-details-btn")!,
+    );
+    fireEvent.click(
+      container.querySelector<HTMLButtonElement>("#toggle-tools-btn")!,
+    );
+
+    expect(container.querySelectorAll("table.ast-table").length).toBeGreaterThan(0);
+    expect(container.textContent).toContain("Schema parser rejected token:");
+    expect(container.querySelectorAll("script").length).toBe(0);
+    expect(container.querySelectorAll("img[onerror]").length).toBe(0);
+    expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
+
+    // 3. Switch to Raw String Output mode and re-verify inertness
     const rawBtn = container.querySelector<HTMLButtonElement>("#mode-raw-btn")!;
     fireEvent.click(rawBtn);
 

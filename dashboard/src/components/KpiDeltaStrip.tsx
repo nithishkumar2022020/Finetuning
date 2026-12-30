@@ -159,15 +159,19 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
   ];
 
   return (
-    <section id="kpi-section" aria-labelledby="kpi-heading">
-      <div className="section-head-row">
+    <section
+      id="scoreboard"
+      className="chapter-section"
+      aria-labelledby="scoreboard-heading"
+    >
+      <div className="chapter-header">
         <div>
-          <h2 id="kpi-heading" className="section-display-title">
-            Benchmark results across all 50 test prompts.
+          <h2 id="scoreboard-heading" className="chapter-title">
+            Overall scoreboard.
           </h2>
-          <p className="section-display-note">
-            Every score compares untouched Qwen2.5-3B (&ldquo;Base&rdquo;)
-            against our free-GPU fine-tune (&ldquo;ToolForge QLoRA&rdquo;).
+          <p className="chapter-subtitle">
+            Tested across 50 held-out API prompts &mdash; comparing untouched
+            Qwen2.5-3B against our free-GPU QLoRA fine-tune.
           </p>
         </div>
       </div>

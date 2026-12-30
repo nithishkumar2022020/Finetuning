@@ -10,8 +10,8 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Base Model](https://img.shields.io/badge/Model-Qwen2.5--3B--Instruct-6D28D9)](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct)
 [![QLoRA Config](https://img.shields.io/badge/QLoRA-4--bit_NF4_(r%3D16%2C_%CE%B1%3D32)-0EA5E9)](#41-exact-layer-by-layer-parameter-breakdown-l--36-layers)
-[![Pytest](https://img.shields.io/badge/Pytest-67_passed_%7C_90.3%25_cov-10B981?logo=pytest&logoColor=white)](#81-automated-test-adversarial--accessibility-verification-matrix)
-[![Vitest](https://img.shields.io/badge/Vitest-57_passed-6E9F18?logo=vitest&logoColor=white)](#81-automated-test-adversarial--accessibility-verification-matrix)
+[![Pytest](https://img.shields.io/badge/Pytest-67_passed_%7C_90.4%25_cov-10B981?logo=pytest&logoColor=white)](#81-automated-test-adversarial--accessibility-verification-matrix)
+[![Vitest](https://img.shields.io/badge/Vitest-61_passed-6E9F18?logo=vitest&logoColor=white)](#81-automated-test-adversarial--accessibility-verification-matrix)
 [![WCAG 2.1 AA](https://img.shields.io/badge/WCAG_2.1_AA-268%2F268_Pairs_Verified-2563EB)](#2-interactive-visual-walkthrough-live-workbench-snapshots)
 [![JSON Schema](https://img.shields.io/badge/JSON_Schema-Draft_2020--12-0F766E)](schemas/schemas.json)
 [![Infra Cost](https://img.shields.io/badge/Cloudflare_Pages-%240.00%2Fmo_Verified-059669)](#83-verified-000month-zero-billing-infrastructure-breakdown)
@@ -21,7 +21,7 @@
 
 [![ToolForge CRED NeoPOP Evaluation Workbench — Live on Cloudflare Pages](docs/assets/01-workbench-hero-dark.png)](https://toolforge-workbench.pages.dev)
 
-> **Click the snapshot above to open the live [ToolForge Evaluation Workbench](https://toolforge-workbench.pages.dev)** — explore the **Human-First CRED NeoPOP Obsidian & Alabaster** landing hero (*"Small AI models break APIs. We trained one that doesn't."*), interactive 4-tab Before/After demo switcher, 3-step guided onboarding strip, plain-English + leaf-level AST diffs across all 50 held-out prompts, QLoRA convergence telemetry, and beginner-friendly `cloudflared` Live GPU Playground.
+> **Click the snapshot above to open the live [ToolForge Evaluation Workbench](https://toolforge-workbench.pages.dev)** — explore the **Pure `100vh` CRED NeoPOP Welcome Screen** (*"Small AI models break APIs. ToolForge fixes that."*) and **7 Single-Purpose Vertical Chapters** (`Welcome`, `Before & After`, `Scoreboard`, `50 Prompts` with progressive `Show Technical AST & API Schemas` disclosure, `Scenarios`, `Training`, and `Try It` + `ProvenanceBanner`) across **CRED Obsidian (`#0A0A0A`) & Alabaster (`#F6F4EE`)** themes, backed by **`61 / 61` Vitest** and **`67 / 67` Pytest** checks.
 
 ---
 
@@ -55,7 +55,7 @@ Compact 3B open-weight models (`Qwen/Qwen2.5-3B-Instruct`, `< 3.7 GiB` inference
 | **1. Model Surgery & Tesla T4 VRAM Math** | 4-bit `nf4` double-quantized `Qwen/Qwen2.5-3B-Instruct` with `r=16, α=32, dropout=0` across all `36` decoder layers × `7` Attention + SwiGLU projections (`q,k,v,o,gate,up,down`); `tools=None` ChatML prompt construction ([ADR-002](DECISIONS.md)), causal `"name"` → sorted `"arguments"` JSON key order, and `100%` `-100` prompt loss masking (`train_on_responses_only` + native TRL fallback). | **`29,933,568`** trainable LoRA params (**`0.9607%`** of `3,115,872,256`, **`57.09 MiB`** FP16 `safetensors`); **`4,372.82 MiB`** Unsloth train peak (`~4.3–5.1 GiB / 15.0 GiB` T4 operating envelope, `6,906.82 MiB` pure-TRL fallback) and **`3,637.83 MiB`** greedy eval peak on `sm_75` FP16 Tesla T4 (`>71%` free VRAM headroom). |
 | **2. Zero-Leakage Real HF Data Engine** | Streaming multi-source curator (`src/toolforge/data/`) blending ungated `Team-ACE/ToolACE`, `glaiveai/glaive-function-calling-v2`, and `MadeAgents/xlam-irrelevance-7.5k` (explicitly excluding gated `Salesforce/xlam-function-calling-60k`), safe `ast.literal_eval` parsing, Draft 2020-12 parameter canonicalization, `<= 1,792` token budget gate, and `seed=42` cluster-disjoint splitting. | **`2,500` train / `150` val / `50` test** (`12 / 14 / 12 / 12` stratified across 4 failure-mode slices); **`0`** within-split duplicates; **`0`** cross-split `sha256` or `template_fingerprint` overlap; locked `test_50.jsonl` SHA-256 `e58c3b0b...6c83`. |
 | **3. `$0` Deterministic BFCL AST Evaluator** | Zero-API-cost Dual-Mode evaluator (`src/toolforge/eval/ast_scorer.py`): **Mode A** enforces strict RFC 8259 JSON + closed-object **JSON Schema Draft 2020-12**; **Mode B** runs a 4-stage lenient extractor, type-aware recursive leaf flattening (`bool != int`, `1e-6` float tolerance), and **pure-Python Kuhn-Munkres (Hungarian) 1-to-1 bipartite matching** for unordered parallel calls. | **`24 / 24`** adversarial AST & security cases (`TC-01`..`TC-24`) passing (`< 50 ms` bomb rejection); **`67 / 67` `pytest` tests (`90.34%` line coverage)** across `src/toolforge/`; `100%` reproducible greedy (`temperature=0.0`) scoring with zero paid LLM-judge variance. |
-| **4. Zero-Cost CRED NeoPOP Workbench & Live Tunnel Bridge** | Static **React 19 + TypeScript + Vite + Tailwind CSS + Recharts** **Human-First CRED NeoPOP** Evaluation Workbench (`DESIGN.json` v2.0.0: Obsidian `#0A0A0A` / `#121212` & Alabaster `#F6F4EE` / `#FFFFFF`, `Instrument Serif` + `Plus Jakarta Sans` + `JetBrains Mono` `tabular-nums`, 4-tab interactive Before/After hero demo, 3-step onboarding strip, plain-English AST verdict callouts, `/` search shortcut, lossless React JSON syntax highlighting) on **Cloudflare Pages** (`0` `functions/`), plus an optional loopback `127.0.0.1:8000` FastAPI + `cloudflared` Quick Tunnel live inference drawer (`POST /v1/compare`). | Live 24/7 at [**`toolforge-workbench.pages.dev`**](https://toolforge-workbench.pages.dev) (**`$0.00/mo`**, no credit card); **`57 / 57` Vitest** UI/onboarding/security tests passing; **`268 / 268`** Dark & Light token pairs verified against **WCAG 2.1 AA** (`>= 4.5:1` text, `>= 3.0:1` UI). |
+| **4. Zero-Cost CRED NeoPOP Workbench & Live Tunnel Bridge** | Static **React 19 + TypeScript + Vite + Tailwind CSS + Recharts** **Pure `100vh` CRED Welcome Screen & 7 Single-Purpose Chapters** (`Welcome`, `Before & After`, `Scoreboard`, `50 Prompts` with default clean human view + progressive `Show Technical AST & API Schemas` disclosure, `Scenarios`, `Training`, `Try It` + `ProvenanceBanner`; `DESIGN.json` v2.0.0 Obsidian `#0A0A0A` & Alabaster `#F6F4EE`, `Instrument Serif` + `Plus Jakarta Sans` + `JetBrains Mono` `tabular-nums`, `/` search shortcut, lossless React JSON syntax highlighting) on **Cloudflare Pages** (`0` `functions/`), plus an optional loopback `127.0.0.1:8000` FastAPI + `cloudflared` Quick Tunnel live inference drawer (`POST /v1/compare`). | Live 24/7 at [**`toolforge-workbench.pages.dev`**](https://toolforge-workbench.pages.dev) (**`$0.00/mo`**, no credit card); **`61 / 61` Vitest** UI/chapter/progressive-disclosure/security tests passing; **`268 / 268`** Dark & Light token pairs verified against **WCAG 2.1 AA** (`>= 4.5:1` text, `>= 3.0:1` UI). |
 | **5. Adversarial QA, CSP & Provenance Security** | Zero `eval()`/`exec()` on dataset/model strings; `<= 64 KiB` & `MAX_AST_DEPTH <= 16` pre-parse AST guards; strict `allow_nan=False` JSON serialization; external `/theme-init.js` with `script-src 'self'` CSP (zero `'unsafe-inline'`, zero `dangerouslySetInnerHTML`); startup `verify_adapter_disable_isolation` logit check; single-GPU `Semaphore(1)` + `12 req/60s` rate limiting. | Enforced automatically in GitHub Actions CI (`infra/verify_zero_cost.sh --check-dist`) and release deployment (`scripts/verify_artifacts.py --require-real-gpu` requiring `is_placeholder=false` and `>= 92.0%` Fine-Tuned strict schema validity). |
 
 ---
@@ -64,39 +64,48 @@ Compact 3B open-weight models (`Qwen/Qwen2.5-3B-Instruct`, `< 3.7 GiB` inference
 
 Every visual below is a real `2880x1800` Retina capture of the deployed production bundle (`dashboard/dist`) and links directly to [**`https://toolforge-workbench.pages.dev`**](https://toolforge-workbench.pages.dev).
 
-### 2.1 CRED Obsidian Human-First Landing Hero, Interactive 4-Tab Demo & 3-Step Guide (Dark Theme)
+### 2.1 Pure `100vh` CRED Obsidian Welcome Screen (`#welcome`)
 
-[![CRED Obsidian Human-First Landing Hero, Interactive 4-Tab Demo & 3-Step Guide](docs/assets/01-workbench-hero-dark.png)](https://toolforge-workbench.pages.dev)
+[![Pure 100vh CRED Obsidian Welcome Screen](docs/assets/01-workbench-hero-dark.png)](https://toolforge-workbench.pages.dev)
 
-- **What You See:** **CRED Obsidian** human-first landing stage (`html[data-theme="dark"]`, `#0A0A0A` matte canvas / `#121212` plinths / `#161616` elevated cards), single-row command bar (`What It Does`, `How to Use`, `Compare 50 Examples`, `Metrics & Training`, `Train on Free Colab`, `HF Model`, `Light`, and 3D NeoPOP `Try Custom Prompt`). Left hero plinth pairs a plain-English `Instrument Serif` headline (*"Small AI models break APIs. We trained one that doesn't."*) with a 5-second explanation (`40%` → `96%` valid API calls), `Explore 50 Real Examples ↓`, and a human-annotated Provenance Seal (`test_50` SHA-256 `e58c3b0b...6c83`); right **4-Tab Interactive Before/After Demo Switcher** (`HeroInteractiveDemo.tsx`) lets visitors flip through 4 real failure modes (`1. Stops Fake Fields`, `2. Drops Chatty Wrapper`, `3. Runs Parallel Calls`, `4. Knows When to Refuse`) above the **3-Step Guided Onboarding Strip** (`HowItWorksGuide.tsx`).
-- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click through all 4 scenario tabs in the right hero card, hit **`Inspect Full Diff in Explorer ↓`** or **`Explore 50 Real Examples ↓`**, or jump straight to **`Metrics & Training`** below.
-
----
-
-### 2.2 Self-Explanatory 50-Prompt Comparison Stage & Plain-English AST Verdict Callouts
-
-[![Self-Explanatory 50-Prompt Comparison Stage & Plain-English AST Verdict Callouts](docs/assets/02-explorer-ast-diff.png)](https://toolforge-workbench.pages.dev)
-
-- **What You See:** Reordered directly beneath the 3-step guide so first-time visitors can explore real examples immediately (`Compare 50 real prompts: Base AI vs. Fine-Tuned AI.`), guided by a 1-line 3-step instruction strip and 5 tactile NeoPOP outcome switch tiles with plain-English subtitles (`Fixed by QLoRA`: `Base failed → QLoRA fixed`, `29` of `50`). Inspecting multi-tool sample `tf_test_024` (`#13` in `#sample-rail`, `4` candidate address/geocoding schemas) with lossless pure-React JSON syntax highlighting (`0` `dangerouslySetInnerHTML`), the **Twin-Vault Showdown** translates technical schema codes into plain-English Verdict Callouts: **`API Rejected: Invented an undeclared field (_inferred_locale) not allowed by the API schema.`** vs. **`Passed (Exact API Match): Returned clean, valid JSON calling the right function with every exact parameter.`** (`293ms` → `173ms`).
-- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Press **`/`** anywhere to focus `#sample-search`, depress the mechanical outcome tiles (`All`, `Fixed by QLoRA`, `Both Pass`, `Both Fail`, `Regressed`), expand **`Candidate Tool Schemas (4)`**, and step through all 50 samples with `↑`/`↓`/`Home`/`End` arrow keys.
+- **What You See:** Full-viewport **`100vh` CRED Obsidian** Welcome Screen (`html[data-theme="dark"]`, `#0A0A0A` matte canvas / `#121212` step plinths) paired with a minimal `64px` sticky `TopCommandBar` (`ToolForge` wordmark, 7 single-purpose chapter jump links `Welcome` · `Before & After` · `Scoreboard` · `50 Prompts` · `Scenarios` · `Training` · `Try It`, `Light` toggle, and 3D NeoPOP `Try Prompt`). Centered inside generous negative space with zero code clutter, charts, or warning banners above the fold: monumental sentence-case `Instrument Serif` headline (*"Small AI models break APIs. ToolForge fixes that."*), plain-English `40%` → `96%` summary, three calm `01` / `02` / `03` orientation cards, and tactile **`Start Exploring ↓`** (`#welcome-start-btn`) + **`Jump straight to all 50 prompts ↓`**.
+- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click **`Start Exploring ↓`** to glide straight into Chapter 2 (`Before & After`), or **`Jump straight to all 50 prompts ↓`** to open `tf_test_024` in Chapter 4.
 
 ---
 
-### 2.3 CRED Alabaster / NeoPOP White Light Mode — WCAG 2.1 AA (`268 / 268` Pairs Verified)
+### 2.2 Chapter 2 — Interactive 4-Scenario Before vs. After (`#before-after`)
 
-[![CRED Alabaster Light Mode Landing Hero & 3-Step Guide](docs/assets/03-workbench-light-mode.png)](https://toolforge-workbench.pages.dev)
+[![Chapter 2 Interactive 4-Scenario Before vs. After](docs/assets/05-before-after-and-scoreboard.png)](https://toolforge-workbench.pages.dev/#before-after)
 
-- **What You See:** **CRED Alabaster / NeoPOP White** daytime paper palette (`html[data-theme="light"]`, `#F6F4EE` warm alabaster canvas, `#FFFFFF` architectural plinths, `#EFECE4` recessed code vaults, and solid `#0D0D0D` / `#8A5A00` brutalist-luxury extruded NeoPOP shadows) governed by `DESIGN.json` v2.0.0 (`268 / 268` Dark & Light token pairs verified) across the Human-First Hero, 4-Tab Interactive Before/After Demo, and 3-Step Guided Onboarding Strip. Pre-paint theme hydration runs from external `/theme-init.js` so `Content-Security-Policy` preserves `script-src 'self'` with **zero `'unsafe-inline'`**.
-- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click **`Light` / `Dark`** (`#theme-toggle-btn`) in the command bar—every NeoPOP 3D shadow, interactive demo card, Recharts series, JSON syntax token, and AST verdict callout adapts instantaneously while honoring `prefers-reduced-motion: reduce`.
+- **What You See:** Dedicated single-purpose **Before & After** chapter (`Before vs. after fine-tuning.`) framing one real held-out prompt comparison at a time across four human-named scenario tabs (**`1. Fake Fields`**, **`2. Chatty Text`**, **`3. Parallel Calls`**, **`4. Knowing When to Refuse`**). Inspecting `tf_test_024` shows the full User Question alongside twin comparison cards: **`✗ API Rejected`** (`Before (Untouched Base AI)` inventing undeclared `"_inferred_locale": "en-US"`) vs. **`✓ Valid API Call`** (`After (ToolForge Fine-Tuned AI)` emitting clean schema-compliant JSON in `173 ms`), plus **`Open this prompt in the 50-Prompt Explorer ↓`**.
+- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click across all 4 scenario tabs to see every failure mode fixed in plain English, then click **`Open this prompt in the 50-Prompt Explorer ↓`**.
 
 ---
 
-### 2.4 Beginner-Friendly Slide-Over Live GPU Playground Drawer
+### 2.3 Chapter 4 — Clean Human-First 50-Prompt Explorer (`#forensic-50`)
 
-[![Beginner-Friendly Slide-Over Live GPU Playground over Cloudflare Quick Tunnel](docs/assets/04-live-gpu-drawer.png)](https://toolforge-workbench.pages.dev)
+[![Chapter 4 Clean Human-First 50-Prompt Explorer](docs/assets/02-explorer-ast-diff.png)](https://toolforge-workbench.pages.dev/#forensic-50)
 
-- **What You See:** Native accessible `<dialog id="live-gpu-drawer">` hardware command deck sliding over the Obsidian workbench (`$0.00/mo Cloudflare Static` when offline; live dual-model GPU execution when connected). Features a beginner-friendly numbered **3-step free Colab T4 `cloudflared` tunnel guide**, 1-click `Copy Tunnel Cmd` (`cloudflared tunnel --url http://127.0.0.1:8000`), **`Close & Browse 50 Examples`** shortcut (`#close-and-browse-btn`), 50-sample preset selector, strict `https://*.trycloudflare.com` / `http://localhost:8000` endpoint input, Draft 2020-12 candidate tools JSON editor (`1..16` tools), `/health` hardware probe, and 3D NeoPOP **`Connect & Run on GPU`** trigger (`POST /v1/compare`).
-- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click **`Try Custom Prompt`** (or **`Test in Live Playground`** on any sample card) to load any held-out schema, edit prompts/tools, or execute live side-by-side Base vs. QLoRA inference against a Colab Tesla T4 tunnel.
+- **What You See:** Dedicated **50 Prompts** chapter (`Compare all 50 test prompts.`) in its **uncluttered default human view**: 5 tactile NeoPOP outcome switch tiles (`Fixed by QLoRA` depressed: `29`, `Base failed → QLoRA fixed`), `/` search + slice/diagnostic filters, keyboard-navigable `#sample-rail` (`#13 tf_test_024` highlighted), User Question card, and **Twin Comparison Cards** with plain-English **Verdict Callouts** + response latencies (`293 ms` → `173 ms`) + lossless pure-React syntax-colored JSON (`0` `dangerouslySetInnerHTML`). Technical schema vaults, diagnostic pills, expected calls, and leaf-level AST diff tables stay tucked behind **`> Show Technical AST & API Schemas`** (`#toggle-tech-details-btn`) until requested.
+- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Press **`/`** anywhere to search, step through all 50 prompts with `↑`/`↓`/`Home`/`End` arrow keys, and click **`Show Technical AST & API Schemas`** to expand Candidate Tool Schemas, Expected Calls, Diagnostic Pills, and the AST Leaf Diff Ledger.
+
+---
+
+### 2.4 Pure `100vh` CRED Alabaster Light Mode (`html[data-theme="light"]`)
+
+[![Pure 100vh CRED Alabaster Light Mode Welcome Screen](docs/assets/03-workbench-light-mode.png)](https://toolforge-workbench.pages.dev)
+
+- **What You See:** **CRED Alabaster / NeoPOP White** daytime paper palette (`html[data-theme="light"]`, `#F6F4EE` warm alabaster canvas, `#FFFFFF` step plinths, `#047857` NeoPOP emerald accent, and solid `#0D0D0D` / `#8A5A00` brutalist-luxury extruded 3D NeoPOP bevels) governed by `DESIGN.json` v2.0.0 (`268 / 268` Dark & Light token pairs verified against WCAG 2.1 AA). Pre-paint theme hydration runs from external `/theme-init.js` so `Content-Security-Policy` preserves `script-src 'self'` with **zero `'unsafe-inline'`**.
+- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click **`Light` / `Dark`** (`#theme-toggle-btn`) in the minimal `64px` header—every NeoPOP 3D shadow, chapter plinth, Recharts series, JSON syntax token, and AST verdict callout adapts instantaneously while honoring `prefers-reduced-motion: reduce`.
+
+---
+
+### 2.5 Slide-Over Live GPU Playground Drawer (`<dialog id="live-gpu-drawer">`)
+
+[![Slide-Over Live GPU Playground Drawer](docs/assets/04-live-gpu-drawer.png)](https://toolforge-workbench.pages.dev)
+
+- **What You See:** Native accessible `<dialog id="live-gpu-drawer">` hardware command deck sliding cleanly over the dimmed Obsidian `100vh` Welcome Stage (`$0.00/mo Cloudflare Static` when offline; live dual-model GPU execution when connected). Features a beginner-friendly numbered **3-step free Colab T4 `cloudflared` tunnel guide**, 1-click `Copy Tunnel Cmd` (`cloudflared tunnel --url http://127.0.0.1:8000`), **`Close & Browse 50 Prompts`** shortcut (`#close-and-browse-btn`), 50-sample preset selector, strict `https://*.trycloudflare.com` / `http://localhost:8000` endpoint input, Draft 2020-12 candidate tools JSON editor (`1..16` tools), `/health` hardware probe, and 3D NeoPOP **`Connect & Run on GPU`** trigger (`POST /v1/compare`).
+- **Try Live at [`toolforge-workbench.pages.dev`](https://toolforge-workbench.pages.dev):** Click **`Try Prompt`** in the top bar (or **`Try in Live GPU`** / **`Open Live GPU Tester`** in Chapters 4 & 7) to load any held-out schema, edit prompts/tools, or execute live side-by-side Base vs. QLoRA inference against a Colab Tesla T4 tunnel.
 
 ---
 
@@ -273,11 +282,11 @@ Finetuning/
 ├── dashboard/                         # Zero-cost React 19 + TypeScript + Tailwind + Recharts Workbench
 │   ├── public/                        # Strict _headers CSP, _redirects, external theme-init.js & JSON
 │   └── src/
-│       ├── components/                # TopCommandBar, HeroInteractiveDemo, HowItWorksGuide,
-│       │                              # ProvenanceBanner, SampleDiffExplorer, SideBySideAstInspector,
-│       │                              # KpiDeltaStrip, Recharts panels & LiveGpuPlaygroundDrawer
+│       ├── components/                # TopCommandBar, WelcomeSection, HeroInteractiveDemo, KpiDeltaStrip,
+│       │                              # SampleDiffExplorer, SideBySideAstInspector, SliceAndOutcomePanel,
+│       │                              # TrainingDynamicsPanel, TryAndVerifySection, ProvenanceBanner & LiveGpuPlaygroundDrawer
 │       ├── lib/                       # Strict URL/origin validator, formatters & data loaders
-│       └── __tests__/                 # 57 Vitest + Testing Library UI, onboarding, `/` & XSS safety tests
+│       └── __tests__/                 # 61 Vitest + Testing Library UI, 7-chapter, disclosure & XSS tests
 ├── notebooks/
 │   └── qwen25_3b_qlora_toolforge.ipynb # Turnkey 12-cell Free Colab / Kaggle Tesla T4 GPU runbook
 ├── data/processed/                    # Frozen train_2500.jsonl, val_150.jsonl, test_50.jsonl & manifest
@@ -286,7 +295,7 @@ Finetuning/
 ├── scripts/                           # verify_artifacts.py (--require-real-gpu) & sync_dashboard_data.py
 ├── infra/                             # verify_zero_cost.sh ($0 Cloudflare/secret gate) & cleanup_local.sh
 ├── tests/                             # 67 pytest unit, schema, curation, dry-run & TC-01..TC-24 suites
-├── docs/assets/                       # High-DPI Retina CRED NeoPOP UI snapshots (01..04 PNGs)
+├── docs/assets/                       # High-DPI Retina CRED NeoPOP UI snapshots (01..05 PNGs)
 ├── .github/workflows/                 # ci.yml (lint/type/test/build) & deploy-cloudflare.yml
 ├── DESIGN.json                        # Canonical CRED NeoPOP v2.0.0 tokens (268/268 WCAG 2.1 AA pairs)
 ├── DECISIONS.md                       # Architectural Decision Records (ADR-001 through ADR-008)
@@ -347,7 +356,7 @@ toolforge-serve --mock-cpu --host 127.0.0.1 --port 8000
 | `make sync-data` | Validate `artifacts/*.json` against `schemas/schemas.json` & SHA-256 lock, then sync to `dashboard/public/data/`. |
 | `make verify-placeholder` | Verify schema contracts, 50-sample ID sequence, `12/14/12/12` quotas, and `test_50.jsonl` SHA-256. |
 | `make verify-real` | Enforce real T4 provenance (`is_placeholder == false`, `quantization != "mock-cpu"`, FT schema valid `>= 92.0%`). |
-| `make ui-test` | Run headless Vitest + React Testing Library suites (`57` tests across `3` files). |
+| `make ui-test` | Run headless Vitest + React Testing Library suites (`61` tests across `3` files). |
 | `make ui-build` | Sync verified JSON artifacts and build deterministic production bundle into `dashboard/dist`. |
 | `make zero-cost-check` | Run `bash infra/verify_zero_cost.sh` (`$0` Cloudflare Pages, secret, file-size & CSP audit). |
 | `make deploy` | Run `ui-build` + `zero-cost-check` + `wrangler pages deploy dashboard/dist --project-name=toolforge-workbench`. |
@@ -391,12 +400,12 @@ Run the complete 4-bit QLoRA fine-tuning, 50-sample GPU evaluation, Hugging Face
 
 | Gate | Scope & Verified Result | Status |
 |---|---|---|
-| **Python Harness (`pytest` + `ruff` + `mypy`)** | **`67 / 67` passed** · **`90.34%` line coverage** across `src/toolforge/` (exceeding `--cov-fail-under=85`), `0` `ruff` or `mypy` issues. | **PASS** |
+| **Python Harness (`pytest` + `ruff` + `mypy`)** | **`67 / 67` passed** · **`90.35%` line coverage** across `src/toolforge/` (exceeding `--cov-fail-under=85`), `0` `ruff` or `mypy` issues. | **PASS** |
 | **Adversarial AST Matrix (`TC-01`..`TC-24`)** | **`24 / 24` passed** (`tests/test_ast_scorer_adversarial.py`), covering wrapper recovery, type traps, Hungarian parallel alignment, prompt injection, XSS, RCE, and `< 50 ms` bomb caps. | **PASS** |
 | **FastAPI Bridge Hardening (`TestClient`)** | Verifies `HTTP 413` (`> 32 KiB` body cap), `HTTP 429` (`12 req/60s` sliding-window IP rate limit via `CF-Connecting-IP`), `HTTP 503` (`Semaphore(1)` GPU busy timeout), and strict CORS allowlist. | **PASS** |
-| **Frontend Workbench (`vitest` + `tsc`)** | **`57 / 57` passed** across `3` suites (`liveBridge.test.ts` 31, `SampleExplorer.test.tsx` 13, `Workbench.test.tsx` 13), verifying `HeroInteractiveDemo` 4-tab switching + explorer deep-linking, `HowItWorksGuide` 3-step onboarding + `#close-and-browse-btn`, plain-English AST verdict callouts, `/` search shortcut focus guard, lossless React JSON syntax highlighting (`0` `dangerouslySetInnerHTML`), inert `<script>` XSS rendering, and `*.trycloudflare.com` validation. | **PASS** |
+| **Frontend Workbench (`vitest` + `tsc`)** | **`61 / 61` passed** across `3` suites (`liveBridge.test.ts` 31, `SampleExplorer.test.tsx` 14, `Workbench.test.tsx` 16), verifying the Pure `100vh` CRED Welcome Screen (`WelcomeSection`, `0` `<pre>`, `0` banners), minimal 7-chapter `TopCommandBar` (`Welcome`, `Before & After`, `Scoreboard`, `50 Prompts`, `Scenarios`, `Training`, `Try It`), `HeroInteractiveDemo` 4-tab switching, default clean human view + progressive `#toggle-tech-details-btn` (`Show Technical AST & API Schemas`) disclosure, `TryAndVerifySection` + `ProvenanceBanner`, `/` search shortcut, lossless React JSON syntax highlighting (`0` `dangerouslySetInnerHTML`), inert `<script>` XSS rendering in collapsed & expanded states, and `*.trycloudflare.com` validation. | **PASS** |
 | **WCAG 2.1 AA Contrast Audit (`DESIGN.json`)** | **`268 / 268` token pairs passed** (`134` Dark + `134` Light, `0` failures; `>= 4.5:1` text min `4.51:1`, `>= 3.0:1` UI/graphical min `3.07:1`) across all 5 surfaces in CRED Obsidian (`#0A0A0A`) and CRED Alabaster (`#F6F4EE`). | **PASS** |
-| **Zero-Cost & CSP Bundle Gate** | `bash infra/verify_zero_cost.sh --check-dist` verified `9` static files in `dist/`, `0` `functions/`, `0` inline scripts, `0` `dangerouslySetInnerHTML`, and `< 5 MiB` per source file. | **PASS** |
+| **Zero-Cost & CSP Bundle Gate** | `bash infra/verify_zero_cost.sh --check-dist` verified `11` static files in `dist/`, `0` `functions/`, `0` inline scripts, `0` `dangerouslySetInnerHTML`, and `< 5 MiB` per source file. | **PASS** |
 
 ### 8.2 Defense-in-Depth Security Guardrails
 
@@ -414,7 +423,7 @@ None of the services powering ToolForge require attaching a credit card—making
 | **QLoRA SFT & 50-Sample GPU Eval** | Google Colab Free T4 / Kaggle Free `T4 x2` | `~15–30` GPU hrs/wk (`15,109 MiB` VRAM) | `~20–24 min` per full train + eval run | **`$0.00`** |
 | **LoRA Adapter & Dataset Hosting** | Hugging Face Hub Public Repos | Unlimited public model/dataset repos | `57.09 MiB` FP16 `safetensors` + `5.1 MiB` JSONL | **`$0.00`** |
 | **50-Sample Benchmark Judge** | Local / CI Python AST + `jsonschema` | Unlimited CPU execution (`0` paid API calls) | `< 1 s` per 50-sample evaluation | **`$0.00`** |
-| **Live Comparison Workbench** | Cloudflare Pages Free Static Plan (`0` `functions/`) | **Unlimited** static requests & bandwidth; no credit card | `9` static files (`< 0.7 MiB` total) | **`$0.00`** |
+| **Live Comparison Workbench** | Cloudflare Pages Free Static Plan (`0` `functions/`) | **Unlimited** static requests & bandwidth; no credit card | `11` static files (`< 0.85 MiB` total) | **`$0.00`** |
 | **Optional Live GPU Bridge** | `cloudflared` Quick Tunnel (`*.trycloudflare.com`) | Ephemeral outbound HTTPS tunnel (`0` account needed) | Active only during opt-in Cell 12 sessions | **`$0.00`** |
 | **CI/CD Lint, Test & Deploy** | GitHub Actions (`ubuntu-latest`, public repo) | **Unlimited** minutes on public repositories | `~1.5 min` per push/PR | **`$0.00`** |
 | **Total Recurring Cost** | | | | **`$0.00 / month`** |
