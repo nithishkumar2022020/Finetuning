@@ -9,12 +9,7 @@ import type {
   ThemeMode,
   TrainingMetrics,
 } from "./types/schemas";
-import {
-  formatInt,
-  formatMs,
-  formatPct,
-  formatSignedDeltaPp,
-} from "./lib/formatters";
+import { formatPct } from "./lib/formatters";
 import {
   DEFAULT_URL_STATE,
   readUrlState,
@@ -23,6 +18,8 @@ import {
 } from "./lib/urlState";
 import { TopCommandBar } from "./components/TopCommandBar";
 import { ProvenanceBanner } from "./components/ProvenanceBanner";
+import { HeroInteractiveDemo } from "./components/HeroInteractiveDemo";
+import { HowItWorksGuide } from "./components/HowItWorksGuide";
 import { KpiDeltaStrip } from "./components/KpiDeltaStrip";
 import { TrainingDynamicsPanel } from "./components/TrainingDynamicsPanel";
 import { SliceAndOutcomePanel } from "./components/SliceAndOutcomePanel";
@@ -40,17 +37,6 @@ export interface AppProps {
 
 const DARK_THEME_COLOR = "#0A0A0A";
 const LIGHT_THEME_COLOR = "#F6F4EE";
-
-function clampPct(val: number): number {
-  if (!Number.isFinite(val)) return 0;
-  return Math.max(0, Math.min(100, val));
-}
-
-function getScoreboardDeltaClass(delta: number): string {
-  if (delta > 0) return "delta-pill kpi-delta tabular-nums";
-  if (delta < 0) return "delta-pill negative kpi-delta tabular-nums";
-  return "delta-pill neutral kpi-delta tabular-nums";
-}
 
 function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") {
@@ -313,21 +299,57 @@ export function App({ initialReport, initialMetrics }: AppProps) {
     setReloadNonce((prev) => prev + 1);
   }, []);
 
-  const schemaFinetunedPct = report
-    ? clampPct(report.summary.finetuned.schema_valid_pct)
-    : 0;
-  const schemaBasePct = report
-    ? clampPct(report.summary.base.schema_valid_pct)
-    : 0;
-  const exactFinetunedPct = report
-    ? clampPct(report.summary.finetuned.exact_call_match_pct)
-    : 0;
-  const exactBasePct = report
-    ? clampPct(report.summary.base.exact_call_match_pct)
-    : 0;
-  const trainableMillions = metrics
-    ? (metrics.lora_config.trainable_params / 1_000_000).toFixed(2)
-    : "29.93";
+  const handleExploreFixedExamples = useCallback(() => {
+    if (!report || report.samples.length === 0) return;
+    const preferredSample =
+      report.samples.find((s) => s.id === "tf_test_024") ??
+      report.samples.find((s) => s.outcome === "fixed") ??
+      report.samples[0];
+    if (!preferredSample) return;
+
+    const targetOutcome: OutcomeCategory | "all" =
+      preferredSample.outcome === "fixed" ? "fixed" : "all";
+
+    setUrlState((prev) => ({
+      ...DEFAULT_URL_STATE,
+      mode: prev.mode,
+      outcome: targetOutcome,
+      sample: preferredSample.id,
+    }));
+    setAnnouncement(
+      `Jumped to 50 real examples, inspecting ${preferredSample.id}.`,
+    );
+    if (typeof document !== "undefined") {
+      document
+        .getElementById("forensic-50")
+        ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
+  }, [report]);
+
+  const handleInspectSampleFromHero = useCallback(
+    (sample: SampleEvaluation) => {
+      const targetOutcome: OutcomeCategory | "all" =
+        sample.outcome === "fixed" ? "fixed" : "all";
+      setUrlState((prev) => ({
+        ...DEFAULT_URL_STATE,
+        mode: prev.mode,
+        outcome: targetOutcome,
+        slice: "all",
+        diag: "all",
+        q: "",
+        sample: sample.id,
+      }));
+      setAnnouncement(
+        `Inspecting sample ${sample.id} in the 50-example explorer.`,
+      );
+      if (typeof document !== "undefined") {
+        document
+          .getElementById("forensic-50")
+          ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      }
+    },
+    [],
+  );
 
   return (
     <WorkbenchErrorBoundary>
@@ -407,14 +429,39 @@ export function App({ initialReport, initialMetrics }: AppProps) {
               <div className="cred-hero-left">
                 <div>
                   <h1 className="cred-display-headline">
-                    Crafted for deterministic tool calling.
+                    Small AI models break APIs. We trained one that doesn&apos;t.
                   </h1>
                   <p className="cred-hero-thesis">
-                    Surgical 4-bit NF4 QLoRA adaptation turns
-                    Qwen2.5-3B-Instruct from conversational wrapper drift into
-                    closed-schema RFC 8259 execution&mdash;verified across 50
-                    SHA-locked AST test cases at $0.00/month.
+                    Out of the box, small 3B-parameter models wrap JSON in
+                    chatty text, invent fake fields, or call the wrong function.
+                    ToolForge fine-tunes Qwen2.5-3B on a free GPU so its valid
+                    API calls jump from{" "}
+                    {formatPct(report.summary.base.schema_valid_pct, 0)} to{" "}
+                    {formatPct(report.summary.finetuned.schema_valid_pct, 0)}{" "}
+                    &mdash; and lets you inspect every single fix right in your
+                    browser.
                   </p>
+                  <div className="hero-cta-row">
+                    <button
+                      type="button"
+                      id="hero-explore-examples-btn"
+                      className="btn btn-primary"
+                      onClick={handleExploreFixedExamples}
+                    >
+                      Explore 50 Real Examples &darr;
+                    </button>
+                    <button
+                      type="button"
+                      id="hero-try-custom-btn"
+                      className="btn"
+                      onClick={() => setIsLiveDrawerOpen(true)}
+                    >
+                      Try a Custom Prompt (Live GPU)
+                    </button>
+                    <a href="#how-it-works" className="btn">
+                      How This Works (30s read) &darr;
+                    </a>
+                  </div>
                 </div>
 
                 <ProvenanceBanner
@@ -423,221 +470,18 @@ export function App({ initialReport, initialMetrics }: AppProps) {
                 />
               </div>
 
-              <aside
-                className="neopop-scoreboard-plinth"
-                aria-label="Base vs ToolForge QLoRA Scoreboard"
-              >
-                <div className="scoreboard-header-row">
-                  <span
-                    style={{
-                      fontSize: "0.875rem",
-                      fontWeight: 600,
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    <span translate="no">Qwen2.5-3B</span> &middot; Base vs.{" "}
-                    <span translate="no">ToolForge QLoRA</span>
-                  </span>
-                  <span className="meta-chip tabular-nums" translate="no">
-                    {`n=${formatInt(report.metadata.sample_count)} stratified`}
-                  </span>
-                </div>
-
-                <div className="scoreboard-metric-block">
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.5rem",
-                      fontSize: "0.8125rem",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontWeight: 600,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      Strict Schema Validity
-                    </span>
-                    <span
-                      className="mono tabular-nums"
-                      style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
-                    >
-                      {`Base ${formatPct(report.summary.base.schema_valid_pct)}`}
-                    </span>
-                  </div>
-
-                  <div className="scoreboard-metric-top">
-                    <span
-                      className="scoreboard-big-num tabular-nums"
-                      data-metric="true"
-                    >
-                      {formatPct(report.summary.finetuned.schema_valid_pct)}
-                    </span>
-                    <span
-                      className={getScoreboardDeltaClass(
-                        report.summary.deltas.schema_valid_pct,
-                      )}
-                    >
-                      {formatSignedDeltaPp(
-                        report.summary.deltas.schema_valid_pct,
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="comparison-track" aria-hidden="true">
-                    <div
-                      className="comparison-fill-qlora"
-                      style={{ width: `${schemaFinetunedPct}%` }}
-                    />
-                    <div
-                      className="comparison-marker-base"
-                      style={{ left: `${schemaBasePct}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="scoreboard-metric-block">
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.5rem",
-                      fontSize: "0.8125rem",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontWeight: 600,
-                        color: "var(--text-secondary)",
-                      }}
-                    >
-                      Exact Call Match
-                    </span>
-                    <span
-                      className="mono tabular-nums"
-                      style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}
-                    >
-                      {`Base ${formatPct(report.summary.base.exact_call_match_pct)}`}
-                    </span>
-                  </div>
-
-                  <div className="scoreboard-metric-top">
-                    <span
-                      className="scoreboard-big-num tabular-nums"
-                      data-metric="true"
-                    >
-                      {formatPct(report.summary.finetuned.exact_call_match_pct)}
-                    </span>
-                    <span
-                      className={getScoreboardDeltaClass(
-                        report.summary.deltas.exact_call_match_pct,
-                      )}
-                    >
-                      {formatSignedDeltaPp(
-                        report.summary.deltas.exact_call_match_pct,
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="comparison-track" aria-hidden="true">
-                    <div
-                      className="comparison-fill-qlora"
-                      style={{ width: `${exactFinetunedPct}%` }}
-                    />
-                    <div
-                      className="comparison-marker-base"
-                      style={{ left: `${exactBasePct}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="scoreboard-Surgery-footer tabular-nums">
-                  <div>
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: "0.875rem",
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {`${trainableMillions}M (${metrics.lora_config.trainable_pct.toFixed(2)}%)`}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      LoRA params
-                    </div>
-                  </div>
-
-                  <div>
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: "0.875rem",
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      57.09 MiB
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      FP16 adapter vault
-                    </div>
-                  </div>
-
-                  <div>
-                    <div
-                      className="mono"
-                      style={{
-                        fontSize: "0.875rem",
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {formatMs(report.summary.finetuned.latency_p50_ms)}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      p50 latency
-                    </div>
-                  </div>
-                </div>
-              </aside>
-            </section>
-
-            <KpiDeltaStrip summary={report.summary} metrics={metrics} />
-
-            <section
-              id="convergence-deck"
-              className="telemetry-grid"
-              aria-label="Training Curves and Slice Accuracy"
-            >
-              <TrainingDynamicsPanel metrics={metrics} />
-              <SliceAndOutcomePanel
-                bySlice={report.by_slice}
-                outcomes={report.summary.outcomes}
-                totalSamples={report.samples.length}
-                activeOutcome={urlState.outcome}
-                onSelectOutcome={handleSelectOutcome}
+              <HeroInteractiveDemo
+                samples={report.samples}
+                summary={report.summary}
+                loraConfig={metrics.lora_config}
+                onInspectSample={handleInspectSampleFromHero}
               />
             </section>
+
+            <HowItWorksGuide
+              onExploreExamples={handleExploreFixedExamples}
+              onOpenLiveDrawer={() => setIsLiveDrawerOpen(true)}
+            />
 
             <div id="forensic-50">
               <SampleDiffExplorer
@@ -660,6 +504,23 @@ export function App({ initialReport, initialMetrics }: AppProps) {
                 onAnnounce={setAnnouncement}
               />
             </div>
+
+            <KpiDeltaStrip summary={report.summary} metrics={metrics} />
+
+            <section
+              id="convergence-deck"
+              className="telemetry-grid"
+              aria-label="Training Curves and Slice Accuracy"
+            >
+              <TrainingDynamicsPanel metrics={metrics} />
+              <SliceAndOutcomePanel
+                bySlice={report.by_slice}
+                outcomes={report.summary.outcomes}
+                totalSamples={report.samples.length}
+                activeOutcome={urlState.outcome}
+                onSelectOutcome={handleSelectOutcome}
+              />
+            </section>
           </>
         )}
       </main>

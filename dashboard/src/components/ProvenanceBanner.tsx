@@ -102,6 +102,12 @@ export function ProvenanceBanner({ metadata, metrics }: ProvenanceBannerProps) {
               {copied ? "Copied 64-hex SHA-256 digest to clipboard." : ""}
             </span>
           </div>
+
+          <p className="provenance-human-note">
+            Interactive preview loaded with {metadata.sample_count} real
+            API-calling test prompts &mdash; click any example below to explore,
+            no GPU or login needed.
+          </p>
         </>
       ) : (
         <>
@@ -149,6 +155,12 @@ export function ProvenanceBanner({ metadata, metrics }: ProvenanceBannerProps) {
               {copied ? "Copied 64-hex SHA-256 digest to clipboard." : ""}
             </span>
           </div>
+
+          <p className="provenance-human-note">
+            Interactive preview loaded with {metadata.sample_count} real
+            API-calling test prompts &mdash; click any example below to explore,
+            no GPU or login needed.
+          </p>
         </>
       )}
     </section>

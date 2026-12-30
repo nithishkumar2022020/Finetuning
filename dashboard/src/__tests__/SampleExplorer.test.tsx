@@ -256,8 +256,16 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     const { container } = render(<SampleDiffExplorer samples={samples} />);
 
     expect(
-      screen.getByRole("heading", { name: "Held-out 50-sample forensic vault." }),
+      screen.getByRole("heading", {
+        name: "Compare 50 real prompts: Base AI vs. Fine-Tuned AI.",
+      }),
     ).toBeInTheDocument();
+
+    const stepGuide = container.querySelector(".explorer-step-guide");
+    expect(stepGuide).not.toBeNull();
+    expect(stepGuide!.textContent).toContain("Step 1:");
+    expect(stepGuide!.textContent).toContain("Step 2:");
+    expect(stepGuide!.textContent).toContain("Step 3:");
 
     const countLabel = container.querySelector("#visible-count-label");
     expect(countLabel).toHaveTextContent("3 of 3 samples shown");
@@ -677,5 +685,273 @@ describe("SampleDiffExplorer & SideBySideAstInspector", () => {
     expect(container.querySelectorAll("script").length).toBe(0);
     expect(container.querySelectorAll("img[onerror]").length).toBe(0);
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
+  });
+
+  it("renders human-friendly subtitles (.switch-tile-sub) on outcome switch tiles while preserving accessible names and filtering", () => {
+    const samples = buildExplorerSamples();
+    const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    const outcomeGroup = screen.getByRole("group", {
+      name: "Filter by Outcome Category",
+    });
+
+    expect(
+      within(outcomeGroup).getByRole("button", { name: /All \(3\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(outcomeGroup).getByRole("button", {
+        name: /Fixed by QLoRA \(1\)/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(outcomeGroup).getByRole("button", { name: /Both Pass \(1\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(outcomeGroup).getByRole("button", { name: /Both Fail \(1\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(outcomeGroup).getByRole("button", { name: /Regressed \(0\)/i }),
+    ).toBeInTheDocument();
+
+    const subLabels = Array.from(
+      container.querySelectorAll<HTMLElement>(
+        ".neopop-switch-tile .switch-tile-sub",
+      ),
+    ).map((el) => el.textContent);
+
+    expect(subLabels).toEqual([
+      "All 3 test prompts",
+      "Base failed → QLoRA fixed",
+      "Both models succeeded",
+      "Hard cases both missed",
+      "Base passed → QLoRA missed",
+    ]);
+  });
+
+  it("translates markdown_fence, tool_call_xml + wrong_tool, value_mismatch, and abstention ([]) into plain-English verdict callouts", () => {
+    const samples = buildExplorerSamples();
+    const { container } = render(<SampleDiffExplorer samples={samples} />);
+
+    // Sample 1: tf_test_001 -> Base wrapped in ```json + missing currency; QLoRA exact match
+    let baseCallout = screen.getByTestId("base-verdict-callout");
+    let qloraCallout = screen.getByTestId("qlora-verdict-callout");
+    expect(baseCallout).toHaveClass("verdict-callout", "is-fail");
+    expect(baseCallout.textContent).toContain(
+      "Wrapped output in ```json Markdown fences (breaks strict JSON parsers)",
+    );
+    expect(baseCallout.textContent).toContain("currency");
+
+    expect(qloraCallout).toHaveClass("verdict-callout", "is-pass");
+    expect(qloraCallout.textContent).toContain("Passed (Exact API Match):");
+    expect(qloraCallout.textContent).toContain(
+      "Returned clean, valid JSON calling the right function with every exact parameter.",
+    );
+
+    // Sample 2: tf_test_002 -> Base wrapped in <tool_call> + wrong_tool; QLoRA value_mismatch
+    const sample2Btn = container.querySelector<HTMLButtonElement>(
+      '.sample-row-btn[data-sample-id="tf_test_002"]',
+    )!;
+    fireEvent.click(sample2Btn);
+
+    baseCallout = screen.getByTestId("base-verdict-callout");
+    qloraCallout = screen.getByTestId("qlora-verdict-callout");
+    expect(baseCallout).toHaveClass("is-fail");
+    expect(baseCallout.textContent).toContain(
+      "Wrapped output in <tool_call> XML tags instead of a clean JSON array",
+    );
+    expect(baseCallout.textContent).toContain(
+      "called the wrong function (get_stock_price instead of get_weather_forecast)",
+    );
+
+    expect(qloraCallout).toHaveClass("is-fail");
+    expect(qloraCallout.textContent).toContain(
+      "Passed the wrong value or data type (arguments.units).",
+    );
+
+    // Sample 3: tf_test_003 -> Abstention ([]) -> Passed (Correctly Refused)
+    const sample3Btn = container.querySelector<HTMLButtonElement>(
+      '.sample-row-btn[data-sample-id="tf_test_003"]',
+    )!;
+    fireEvent.click(sample3Btn);
+
+    baseCallout = screen.getByTestId("base-verdict-callout");
+    qloraCallout = screen.getByTestId("qlora-verdict-callout");
+    expect(baseCallout).toHaveClass("is-pass");
+    expect(baseCallout.textContent).toContain("Passed (Correctly Refused):");
+    expect(baseCallout.textContent).toContain(
+      "Recognized that no available API tool fits this prompt and safely returned [].",
+    );
+    expect(qloraCallout).toHaveClass("is-pass");
+    expect(qloraCallout.textContent).toContain("Passed (Correctly Refused):");
+  });
+
+  it("translates extra_key, missing_call, extra_call, and bracket_array failure modes into plain English", () => {
+    const [sample1] = buildExplorerSamples();
+
+    const extraKeyOutput = {
+      ...sample1.base_output,
+      raw_text:
+        '[{"name":"get_stock_price","arguments":{"symbol":"MSFT","_inferred_locale":"en-US"}}]',
+      strict_json_valid: true,
+      strict_schema_valid: false,
+      lenient_extraction_mode: "raw_json" as const,
+      exact_call_match: false,
+      ast_diff: [
+        {
+          call_index: 0,
+          tool_name: "get_stock_price",
+          path: "arguments._inferred_locale",
+          status: "extra_key" as const,
+          expected: undefined,
+          actual: "en-US",
+        },
+      ],
+    };
+
+    const missingCallOutput = {
+      ...sample1.base_output,
+      raw_text: '[{"name":"get_stock_price","arguments":{"symbol":"MSFT"}}]',
+      strict_json_valid: true,
+      strict_schema_valid: true,
+      lenient_extraction_mode: "raw_json" as const,
+      exact_call_match: false,
+      ast_diff: [
+        {
+          call_index: 1,
+          tool_name: "get_stock_price",
+          path: "call[1]",
+          status: "missing_call" as const,
+          expected: "get_stock_price",
+          actual: undefined,
+        },
+      ],
+    };
+
+    const { rerender } = render(
+      <SideBySideAstInspector
+        baseOutput={extraKeyOutput}
+        finetunedOutput={missingCallOutput}
+        renderMode="ast"
+      />,
+    );
+
+    expect(screen.getByTestId("base-verdict-callout").textContent).toContain(
+      "Invented an undeclared field (_inferred_locale) not allowed by the API schema.",
+    );
+    expect(screen.getByTestId("qlora-verdict-callout").textContent).toContain(
+      "Only generated part of a multi-call request, dropping parallel API calls.",
+    );
+
+    const extraCallOutput = {
+      ...extraKeyOutput,
+      strict_schema_valid: true,
+      ast_diff: [
+        {
+          call_index: 0,
+          tool_name: "get_stock_price",
+          path: "call[0]",
+          status: "extra_call" as const,
+          expected: undefined,
+          actual: "get_stock_price",
+        },
+      ],
+    };
+
+    const chattyBracketOutput = {
+      ...extraKeyOutput,
+      raw_text:
+        'Sure! Here is your JSON: [{"name":"get_stock_price","arguments":{"symbol":"MSFT"}}]',
+      strict_json_valid: false,
+      lenient_extraction_mode: "bracket_array" as const,
+      ast_diff: [],
+    };
+
+    rerender(
+      <SideBySideAstInspector
+        baseOutput={extraCallOutput}
+        finetunedOutput={chattyBracketOutput}
+        renderMode="ast"
+      />,
+    );
+
+    expect(screen.getByTestId("base-verdict-callout").textContent).toContain(
+      "Called an API tool when it should have refused with [] (no tool fits).",
+    );
+    expect(screen.getByTestId("qlora-verdict-callout").textContent).toContain(
+      "Added chatty conversational text around the JSON instead of returning pure JSON.",
+    );
+  });
+
+  it("translates LiveModelOutput custom prompts (exact_call_match === null) into clear Valid / Rejected verdicts", () => {
+    const baseMarkdownLive: LiveModelOutput = {
+      raw_text:
+        '```json\n[{"name":"get_stock_price","arguments":{"symbol":"NVDA"}}]\n```',
+      strict_json_valid: false,
+      strict_schema_valid: false,
+      lenient_extracted_calls: [
+        { name: "get_stock_price", arguments: { symbol: "NVDA" } },
+      ],
+      lenient_extraction_mode: "markdown_fence",
+      schema_errors: ["Wrapped in markdown fence"],
+      tool_selection_match: null,
+      arg_f1_pct: null,
+      exact_call_match: null,
+      ast_diff: null,
+      latency_ms: 340.0,
+      generated_tokens: 24,
+    };
+
+    const ftValidLive: LiveModelOutput = {
+      raw_text: '[{"name":"get_stock_price","arguments":{"symbol":"NVDA"}}]',
+      strict_json_valid: true,
+      strict_schema_valid: true,
+      lenient_extracted_calls: [
+        { name: "get_stock_price", arguments: { symbol: "NVDA" } },
+      ],
+      lenient_extraction_mode: "raw_json",
+      schema_errors: [],
+      tool_selection_match: null,
+      arg_f1_pct: null,
+      exact_call_match: null,
+      ast_diff: null,
+      latency_ms: 210.0,
+      generated_tokens: 18,
+    };
+
+    const { rerender } = render(
+      <SideBySideAstInspector
+        baseOutput={baseMarkdownLive}
+        finetunedOutput={ftValidLive}
+        renderMode="ast"
+      />,
+    );
+
+    expect(screen.getByTestId("base-verdict-callout")).toHaveClass("is-fail");
+    expect(screen.getByTestId("base-verdict-callout").textContent).toContain(
+      "API Rejected (Markdown Wrapper):",
+    );
+    expect(screen.getByTestId("qlora-verdict-callout")).toHaveClass("is-pass");
+    expect(screen.getByTestId("qlora-verdict-callout").textContent).toContain(
+      "Valid API Call:",
+    );
+
+    const xmlLive: LiveModelOutput = {
+      ...baseMarkdownLive,
+      raw_text:
+        '<tool_call>{"name":"get_stock_price","arguments":{"symbol":"NVDA"}}</tool_call>',
+      lenient_extraction_mode: "tool_call_xml",
+    };
+
+    rerender(
+      <SideBySideAstInspector
+        baseOutput={xmlLive}
+        finetunedOutput={ftValidLive}
+        renderMode="ast"
+      />,
+    );
+
+    expect(screen.getByTestId("base-verdict-callout").textContent).toContain(
+      "API Rejected (XML Wrapper):",
+    );
   });
 });

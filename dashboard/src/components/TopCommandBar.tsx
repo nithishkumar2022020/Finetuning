@@ -26,7 +26,7 @@ export function TopCommandBar({
   onOpenLiveDrawer,
 }: TopCommandBarProps) {
   const hfRepoUrl = `https://huggingface.co/${metadata.adapter_repo}`;
-  const nextThemeLabel = theme === "dark" ? "Alabaster" : "Obsidian";
+  const nextThemeLabel = theme === "dark" ? "Light" : "Dark";
   const nextThemeAria =
     theme === "dark"
       ? "Switch to Alabaster Light Theme"
@@ -80,13 +80,12 @@ export function TopCommandBar({
               <span className="brand-title">
                 <span translate="no">ToolForge</span>
               </span>
-              <div className="brand-sub">
-                <span className="mono tabular-nums" translate="no">
-                  {metadata.base_model}
-                </span>
-                <span aria-hidden="true">&middot;</span>
-                <span className="mono tabular-nums" translate="no">
-                  {`4-bit nf4 QLoRA (r=${loraConfig.r}, \u03b1=${loraConfig.lora_alpha})`}
+              <div
+                className="brand-sub"
+                title={`${metadata.base_model} · 4-bit nf4 QLoRA (r=${loraConfig.r}, \u03b1=${loraConfig.lora_alpha})`}
+              >
+                <span>
+                  Qwen2.5-3B Fine-Tuned for Reliable API &amp; Tool Calling
                 </span>
               </div>
             </div>
@@ -94,21 +93,17 @@ export function TopCommandBar({
 
           <nav aria-label="Workbench Sections" className="nav-jump-rail">
             <a href="#hero-overview" className="nav-jump-link">
-              Overview
+              What It Does
             </a>
-            <a href="#convergence-deck" className="nav-jump-link">
-              Convergence
+            <a href="#how-it-works" className="nav-jump-link">
+              How to Use
             </a>
             <a href="#forensic-50" className="nav-jump-link">
-              Forensic 50
+              Compare 50 Examples
             </a>
-            <button
-              type="button"
-              className="border-0 bg-transparent nav-jump-link"
-              onClick={onOpenLiveDrawer}
-            >
-              GPU Bridge
-            </button>
+            <a href="#kpi-section" className="nav-jump-link">
+              Metrics &amp; Training
+            </a>
           </nav>
 
           <div className="toolbar-actions">
@@ -119,7 +114,7 @@ export function TopCommandBar({
               rel="noopener noreferrer"
             >
               <Play size={14} aria-hidden="true" />
-              <span>Open in Colab</span>
+              <span>Train on Free Colab</span>
             </a>
 
             <a
@@ -129,7 +124,7 @@ export function TopCommandBar({
               rel="noopener noreferrer"
             >
               <ExternalLink size={14} aria-hidden="true" />
-              <span>HF Adapter</span>
+              <span>HF Model</span>
             </a>
 
             <button
@@ -160,7 +155,7 @@ export function TopCommandBar({
                 className={"status-dot" + (bridgeConnected ? " online" : "")}
                 aria-hidden="true"
               />
-              <span>Live GPU Playground</span>
+              <span>Try Custom Prompt</span>
             </button>
           </div>
         </div>

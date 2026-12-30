@@ -132,12 +132,9 @@ export function TrainingDynamicsPanel({ metrics }: TrainingDynamicsPanelProps) {
             Training &amp; validation convergence.
           </h2>
           <p className="panel-subtitle tabular-nums">
-            Completion-only ChatML loss masking (
-            <span className="mono" translate="no">
-              train_on_responses_only
-            </span>
-            ) across {formatInt(dataset_stats.train_samples)} train /{" "}
-            {formatInt(dataset_stats.val_samples)} val samples
+            Lower loss = fewer API-calling mistakes across the fine-tuning run
+            on a single Tesla T4 GPU ({formatInt(dataset_stats.train_samples)}{" "}
+            train / {formatInt(dataset_stats.val_samples)} validation examples).
           </p>
         </div>
 

@@ -101,6 +101,204 @@ function formatAstValue(val: unknown): string {
   return typeof val === "string" ? val : JSON.stringify(val);
 }
 
+interface VerdictDescriptor {
+  toneClass: "is-pass" | "is-fail" | "is-neutral";
+  headline: string;
+  explanation: string;
+}
+
+function extractLeafFieldName(path: string): string {
+  const stripped = path.replace(/^(?:arguments\.|\$\.)/, "");
+  return stripped.length > 0 ? stripped : path;
+}
+
+function describeModelVerdict(
+  output: ModelSampleOutput | LiveModelOutput,
+): VerdictDescriptor {
+  // Live custom prompt without ground-truth expected_calls
+  if (output.exact_call_match === null) {
+    if (output.strict_json_valid && output.strict_schema_valid) {
+      return {
+        toneClass: "is-pass",
+        headline: "Valid API Call",
+        explanation:
+          "Returned clean JSON that obeys every parameter rule in your tool schema.",
+      };
+    }
+    if (output.lenient_extraction_mode === "markdown_fence") {
+      return {
+        toneClass: "is-fail",
+        headline: "API Rejected (Markdown Wrapper)",
+        explanation:
+          "Wrapped JSON inside ```json code fences instead of returning raw JSON.",
+      };
+    }
+    if (output.lenient_extraction_mode === "tool_call_xml") {
+      return {
+        toneClass: "is-fail",
+        headline: "API Rejected (XML Wrapper)",
+        explanation:
+          "Wrapped output in <tool_call> XML tags instead of strict JSON.",
+      };
+    }
+    return {
+      toneClass: "is-fail",
+      headline: "API Rejected",
+      explanation:
+        "Output broke strict JSON or tool schema validation rules.",
+    };
+  }
+
+  // 50-sample held-out benchmark with ground-truth AST evaluation
+  if (
+    output.strict_json_valid &&
+    output.strict_schema_valid &&
+    output.exact_call_match
+  ) {
+    if (
+      Array.isArray(output.lenient_extracted_calls) &&
+      output.lenient_extracted_calls.length === 0
+    ) {
+      return {
+        toneClass: "is-pass",
+        headline: "Passed (Correctly Refused)",
+        explanation:
+          "Recognized that no available API tool fits this prompt and safely returned [].",
+      };
+    }
+    return {
+      toneClass: "is-pass",
+      headline: "Passed (Exact API Match)",
+      explanation:
+        "Returned clean, valid JSON calling the right function with every exact parameter.",
+    };
+  }
+
+  const diffs = Array.isArray(output.ast_diff) ? output.ast_diff : [];
+  const extraKeyDiff = diffs.find((d) => d.status === "extra_key");
+  const missingKeyDiff = diffs.find((d) => d.status === "missing_key");
+  const wrongToolDiff = diffs.find((d) => d.status === "wrong_tool");
+  const missingCallDiff = diffs.find((d) => d.status === "missing_call");
+  const extraCallDiff = diffs.find((d) => d.status === "extra_call");
+  const mismatchDiff = diffs.find(
+    (d) => d.status === "type_mismatch" || d.status === "value_mismatch",
+  );
+
+  const actualTool = wrongToolDiff
+    ? typeof wrongToolDiff.actual === "string"
+      ? wrongToolDiff.actual
+      : String(wrongToolDiff.actual ?? "unknown")
+    : "";
+  const expectedTool = wrongToolDiff
+    ? typeof wrongToolDiff.expected === "string"
+      ? wrongToolDiff.expected
+      : wrongToolDiff.tool_name
+    : "";
+
+  const headline =
+    !output.strict_json_valid || !output.strict_schema_valid
+      ? "API Rejected"
+      : "Failed";
+
+  if (output.lenient_extraction_mode === "markdown_fence") {
+    let suffix = ".";
+    if (wrongToolDiff) {
+      suffix = ` and called the wrong function (${actualTool} instead of ${expectedTool}).`;
+    } else if (missingKeyDiff) {
+      suffix = ` and left out required parameter (${extractLeafFieldName(missingKeyDiff.path)}).`;
+    } else if (extraKeyDiff) {
+      suffix = ` and invented an undeclared field (${extractLeafFieldName(extraKeyDiff.path)}).`;
+    }
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation: `Wrapped output in \`\`\`json Markdown fences (breaks strict JSON parsers)${suffix}`,
+    };
+  }
+
+  if (output.lenient_extraction_mode === "tool_call_xml") {
+    let suffix = ".";
+    if (wrongToolDiff) {
+      suffix = ` and called the wrong function (${actualTool} instead of ${expectedTool}).`;
+    } else if (missingKeyDiff) {
+      suffix = ` and left out required parameter (${extractLeafFieldName(missingKeyDiff.path)}).`;
+    }
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation: `Wrapped output in <tool_call> XML tags instead of a clean JSON array${suffix}`,
+    };
+  }
+
+  if (
+    output.lenient_extraction_mode === "bracket_array" ||
+    output.lenient_extraction_mode === "failed"
+  ) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation:
+        "Added chatty conversational text around the JSON instead of returning pure JSON.",
+    };
+  }
+
+  if (extraKeyDiff) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation: `Invented an undeclared field (${extractLeafFieldName(extraKeyDiff.path)}) not allowed by the API schema.`,
+    };
+  }
+
+  if (missingKeyDiff) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation: `Left out required parameter (${extractLeafFieldName(missingKeyDiff.path)}) needed by the API.`,
+    };
+  }
+
+  if (wrongToolDiff) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation: `Called the wrong function (${actualTool} instead of ${expectedTool}).`,
+    };
+  }
+
+  if (missingCallDiff) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation:
+        "Only generated part of a multi-call request, dropping parallel API calls.",
+    };
+  }
+
+  if (extraCallDiff) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation:
+        "Called an API tool when it should have refused with [] (no tool fits).",
+    };
+  }
+
+  if (mismatchDiff) {
+    return {
+      toneClass: "is-fail",
+      headline,
+      explanation: `Passed the wrong value or data type (${mismatchDiff.path}).`,
+    };
+  }
+
+  return {
+    toneClass: "is-fail",
+    headline,
+    explanation: "Failed strict JSON schema or exact parameter validation.",
+  };
+}
+
 interface ModelColumnProps {
   title: string;
   subtitle: string;
@@ -128,6 +326,8 @@ function ModelColumn({
   const formattedExtracted = hasExtractedJson
     ? JSON.stringify(output.lenient_extracted_calls, null, 2)
     : output.raw_text;
+
+  const verdict = describeModelVerdict(output);
 
   return (
     <section className={`model-col${isQlora ? " qlora-col" : ""}`}>
@@ -160,6 +360,28 @@ function ModelColumn({
         >
           {subtitle}
         </span>
+      </div>
+
+      <div
+        className={"verdict-callout " + verdict.toneClass}
+        data-testid={isQlora ? "qlora-verdict-callout" : "base-verdict-callout"}
+      >
+        {verdict.toneClass === "is-pass" ? (
+          <CheckCircle2
+            size={16}
+            aria-hidden="true"
+            style={{ flexShrink: 0, marginTop: "0.12rem" }}
+          />
+        ) : (
+          <AlertCircle
+            size={16}
+            aria-hidden="true"
+            style={{ flexShrink: 0, marginTop: "0.12rem" }}
+          />
+        )}
+        <div>
+          <strong>{verdict.headline}:</strong> {verdict.explanation}
+        </div>
       </div>
 
       <div className="diagnostic-pills tabular-nums">

@@ -367,17 +367,30 @@ export function LiveGpuPlaygroundDrawer({
             style={{
               margin: 0,
               fontSize: "0.8125rem",
-              color: "var(--text-secondary)",
+              color: "var(--text-primary)",
               lineHeight: 1.5,
             }}
           >
-            Launch{" "}
-            <code className="mono" translate="no">
-              toolforge-serve
-            </code>{" "}
-            inside your Colab or Kaggle T4 session and expose loopback port 8000
-            over an ephemeral Quick Tunnel:
+            <strong>
+              No GPU running right now? Browse 50 pre-computed examples on the
+              main page — or follow these 3 steps to connect a free Colab GPU:
+            </strong>
           </p>
+
+          <ol className="drawer-onboarding-steps">
+            <li>
+              Open our free Google Colab Tesla T4 notebook and start
+              toolforge-serve on port 8000.
+            </li>
+            <li>
+              Run the 1-command Cloudflare tunnel below inside Colab and copy
+              the https://*.trycloudflare.com URL.
+            </li>
+            <li>
+              Paste that URL into Ephemeral Bridge Endpoint below and click
+              Connect &amp; Run on GPU.
+            </li>
+          </ol>
 
           <div
             style={{
@@ -402,20 +415,42 @@ export function LiveGpuPlaygroundDrawer({
               <Terminal size={13} aria-hidden="true" />
               <span>{TUNNEL_SNIPPET}</span>
             </code>
-            <button
-              type="button"
-              className="btn"
-              onClick={handleCopySnippet}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                flexWrap: "wrap",
+              }}
             >
-              {copiedSnippet ? (
-                <Check size={14} aria-hidden="true" />
-              ) : (
-                <Copy size={14} aria-hidden="true" />
-              )}
-              <span>
-                {copiedSnippet ? "Copied Command" : "Copy Tunnel Cmd"}
-              </span>
-            </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={handleCopySnippet}
+              >
+                {copiedSnippet ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <Copy size={14} aria-hidden="true" />
+                )}
+                <span>
+                  {copiedSnippet ? "Copied Command" : "Copy Tunnel Cmd"}
+                </span>
+              </button>
+              <button
+                type="button"
+                id="close-and-browse-btn"
+                className="btn"
+                onClick={() => {
+                  onClose();
+                  document
+                    .getElementById("forensic-50")
+                    ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+                }}
+              >
+                <span>Close &amp; Browse 50 Examples</span>
+              </button>
+            </div>
           </div>
         </div>
 

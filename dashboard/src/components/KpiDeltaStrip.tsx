@@ -19,6 +19,7 @@ type DeltaTone = "positive" | "neutral" | "negative";
 interface KpiCardDescriptor {
   id: string;
   label: string;
+  meaning: string;
   primaryValue: string;
   deltaLabel: string;
   deltaTone: DeltaTone;
@@ -74,6 +75,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
     {
       id: "schema-validity",
       label: "Strict Schema Validity",
+      meaning:
+        "Did the output follow every API rule with zero fake fields or chatty text?",
       primaryValue: formatPct(finetuned.schema_valid_pct),
       deltaLabel: formatSignedDeltaPp(deltas.schema_valid_pct),
       deltaTone: getHigherBetterTone(deltas.schema_valid_pct),
@@ -86,6 +89,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
     {
       id: "exact-call-match",
       label: "Exact Call Match (AST)",
+      meaning:
+        "Did it pick the right function AND pass every exact parameter value?",
       primaryValue: formatPct(finetuned.exact_call_match_pct),
       deltaLabel: formatSignedDeltaPp(deltas.exact_call_match_pct),
       deltaTone: getHigherBetterTone(deltas.exact_call_match_pct),
@@ -98,6 +103,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
     {
       id: "arg-micro-f1",
       label: "Argument Micro-F1",
+      meaning:
+        "Across every individual API parameter, how accurate were the values?",
       primaryValue: formatPct(finetuned.arg_micro_f1_pct),
       deltaLabel: formatSignedDeltaPp(deltas.arg_micro_f1_pct),
       deltaTone: getHigherBetterTone(deltas.arg_micro_f1_pct),
@@ -109,6 +116,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
     {
       id: "abstention-specificity",
       label: "Abstention Specificity",
+      meaning:
+        "When no tool fits the user's request, did it safely return [] instead of guessing?",
       primaryValue: formatPct(finetuned.abstention_acc_pct),
       deltaLabel: formatSignedDeltaPp(deltas.abstention_acc_pct),
       deltaTone: getHigherBetterTone(deltas.abstention_acc_pct),
@@ -120,6 +129,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
     {
       id: "latency-p50-p95",
       label: "p50 / p95 Latency",
+      meaning:
+        "Median response speed per prompt (dropping chatty text makes QLoRA faster).",
       primaryValue: formatMs(finetuned.latency_p50_ms),
       deltaLabel: formatSignedMs(deltas.latency_p50_ms),
       deltaTone: getLatencyDeltaTone(
@@ -135,6 +146,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
     {
       id: "vram-lora-params",
       label: "Peak VRAM & LoRA Params",
+      meaning:
+        "GPU memory used — fits easily on a free 15 GB Colab Tesla T4 GPU.",
       primaryValue: formatVramMb(finetuned.peak_vram_mb),
       deltaLabel: formatSignedVramMb(deltas.peak_vram_mb),
       deltaTone: "neutral",
@@ -146,15 +159,15 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
   ];
 
   return (
-    <section aria-labelledby="kpi-heading">
+    <section id="kpi-section" aria-labelledby="kpi-heading">
       <div className="section-head-row">
         <div>
           <h2 id="kpi-heading" className="section-display-title">
-            Summary benchmark telemetry.
+            Benchmark results across all 50 test prompts.
           </h2>
           <p className="section-display-note">
-            Closed-schema accuracy, latency, and adapter memory footprint across
-            the held-out 50-sample suite.
+            Every score compares untouched Qwen2.5-3B (&ldquo;Base&rdquo;)
+            against our free-GPU fine-tune (&ldquo;ToolForge QLoRA&rdquo;).
           </p>
         </div>
       </div>
@@ -168,6 +181,8 @@ export function KpiDeltaStrip({ summary, metrics }: KpiDeltaStripProps) {
             <div className="kpi-label">
               <span>{card.label}</span>
             </div>
+
+            <p className="kpi-meaning">{card.meaning}</p>
 
             <div className="kpi-values-row">
               <span

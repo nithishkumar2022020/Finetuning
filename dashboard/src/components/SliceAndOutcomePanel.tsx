@@ -189,7 +189,7 @@ export function SliceAndOutcomePanel({
             Stratified 4-slice accuracy.
           </h2>
           <p className="panel-subtitle tabular-nums">
-            {`Held-out distribution (${countsBreakdown} = ${formatInt(totalSamples)} samples)`}
+            {`Accuracy broken down across the 4 real-world API scenarios (${countsBreakdown} = ${formatInt(totalSamples)} test prompts). Click any outcome tile at the bottom to filter the explorer above.`}
           </p>
         </div>
 

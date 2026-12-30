@@ -311,27 +311,37 @@ export function SampleDiffExplorer({
     key: OutcomeCategory | "all";
     label: string;
     count: number;
+    humanSubtitle: string;
   }> = [
-    { key: "all", label: "All", count: samples.length },
+    {
+      key: "all",
+      label: "All",
+      count: samples.length,
+      humanSubtitle: `All ${samples.length} test prompts`,
+    },
     {
       key: "fixed",
       label: "Fixed by QLoRA",
       count: computedOutcomes.fixed,
+      humanSubtitle: "Base failed → QLoRA fixed",
     },
     {
       key: "both_pass",
       label: "Both Pass",
       count: computedOutcomes.both_pass,
+      humanSubtitle: "Both models succeeded",
     },
     {
       key: "both_fail",
       label: "Both Fail",
       count: computedOutcomes.both_fail,
+      humanSubtitle: "Hard cases both missed",
     },
     {
       key: "regressed",
       label: "Regressed",
       count: computedOutcomes.regressed,
+      humanSubtitle: "Base passed → QLoRA missed",
     },
   ];
 
@@ -344,15 +354,15 @@ export function SampleDiffExplorer({
       <div className="panel-header">
         <div>
           <h2 id="explorer-heading" className="panel-title-serif">
-            Held-out 50-sample forensic vault.
+            Compare 50 real prompts: Base AI vs. Fine-Tuned AI.
           </h2>
           <p className="panel-subtitle">
-            Inspect raw wrapper failures, schema violations, and leaf-level AST
-            diffs (
+            Pick any real user request below to inspect the available API tools,
+            expected call, and how each model responded (
             <span id="visible-count-label" className="tabular-nums">
               {filtered.length} of {samples.length} samples shown
             </span>
-            )
+            ).
           </p>
         </div>
 
@@ -380,6 +390,12 @@ export function SampleDiffExplorer({
             Raw String Output
           </button>
         </div>
+      </div>
+
+      <div className="explorer-step-guide">
+        Step 1: Click an outcome filter below (start with &quot;Fixed by
+        QLoRA&quot;) → Step 2: Pick any prompt on the left → Step 3: Compare
+        both model outputs on the right.
       </div>
 
       <div
@@ -420,6 +436,9 @@ export function SampleDiffExplorer({
                 className="outcome-count mono tabular-nums"
               >
                 {seg.count}
+              </span>
+              <span aria-hidden="true" className="switch-tile-sub">
+                {seg.humanSubtitle}
               </span>
             </button>
           );

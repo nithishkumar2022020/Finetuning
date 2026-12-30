@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { WorkbenchErrorBoundary } from "../components/WorkbenchErrorBoundary";
 import type {
@@ -453,6 +453,10 @@ export function makeTrainingMetricsFixture(
 }
 
 describe("Workbench <App /> integration", () => {
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/");
+  });
+
   it("renders Placeholder Telemetry warning banner and Colab notebook CTA when is_placeholder is true", () => {
     const report = makeBenchmarkReportFixture(true);
     const metrics = makeTrainingMetricsFixture(true);
@@ -517,13 +521,14 @@ describe("Workbench <App /> integration", () => {
     expect(heroStage).not.toBeNull();
     expect(
       within(heroStage!).getByRole("heading", {
-        name: /Crafted for deterministic tool calling\./i,
+        name: /Small AI models break APIs\. We trained one that doesn.t\./i,
       }),
     ).toBeInTheDocument();
 
     const scoreboard = screen.getByRole("complementary", {
       name: "Base vs ToolForge QLoRA Scoreboard",
     });
+    expect(scoreboard).toHaveAttribute("id", "hero-interactive-demo");
     expect(scoreboard).toHaveClass("neopop-scoreboard-plinth");
     expect(within(scoreboard).getByText("96.0%")).toBeInTheDocument();
     expect(within(scoreboard).getByText("+52.0 pp")).toBeInTheDocument();
@@ -533,24 +538,29 @@ describe("Workbench <App /> integration", () => {
       name: "Workbench Sections",
     });
     expect(navRail).toHaveClass("nav-jump-rail");
-    expect(within(navRail).getByRole("link", { name: "Overview" })).toHaveAttribute(
-      "href",
-      "#hero-overview",
-    );
     expect(
-      within(navRail).getByRole("link", { name: "Convergence" }),
-    ).toHaveAttribute("href", "#convergence-deck");
+      within(navRail).getByRole("link", { name: "What It Does" }),
+    ).toHaveAttribute("href", "#hero-overview");
     expect(
-      within(navRail).getByRole("link", { name: "Forensic 50" }),
+      within(navRail).getByRole("link", { name: "How to Use" }),
+    ).toHaveAttribute("href", "#how-it-works");
+    expect(
+      within(navRail).getByRole("link", { name: "Compare 50 Examples" }),
     ).toHaveAttribute("href", "#forensic-50");
+    expect(
+      within(navRail).getByRole("link", { name: "Metrics & Training" }),
+    ).toHaveAttribute("href", "#kpi-section");
 
-    const gpuBridgeJumpBtn = within(navRail).getByRole("button", {
-      name: "GPU Bridge",
-    });
+    const tryCustomBtn = container.querySelector<HTMLButtonElement>(
+      "#open-live-drawer-btn",
+    );
+    expect(tryCustomBtn).not.toBeNull();
+    expect(tryCustomBtn).toHaveTextContent("Try Custom Prompt");
+
     const dialog =
       container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
     expect(dialog.open).toBe(false);
-    fireEvent.click(gpuBridgeJumpBtn);
+    fireEvent.click(tryCustomBtn!);
     expect(dialog.open).toBe(true);
   });
 
@@ -771,5 +781,245 @@ describe("Workbench <App /> integration", () => {
       "Recovered cleanly",
     );
     consoleSpy.mockRestore();
+  });
+
+  it("switches all 4 scenario tabs in HeroInteractiveDemo and selects the sample in #forensic-50 via hero CTAs", () => {
+    const baseReport = makeBenchmarkReportFixture(false);
+    const report: BenchmarkReport = {
+      ...baseReport,
+      samples: [
+        makeSampleFixture({
+          id: "tf_test_024",
+          slice: "multi_tool_selection",
+          user_query: "Search flights from SFO to NRT departing May 12.",
+          base_output: {
+            ...baseReport.samples[0].base_output,
+            raw_text:
+              '[{"name":"get_equity_fundamentals","arguments":{"ticker":"NVDA","period":"Q3","_inferred_locale":"en-US"}}]',
+            strict_json_valid: true,
+            strict_schema_valid: false,
+            lenient_extraction_mode: "raw_json",
+            ast_diff: [
+              {
+                call_index: 0,
+                tool_name: "get_equity_fundamentals",
+                path: "arguments._inferred_locale",
+                status: "extra_key",
+                expected: undefined,
+                actual: "en-US",
+              },
+            ],
+          },
+          outcome: "fixed",
+        }),
+        makeSampleFixture({
+          id: "tf_test_009",
+          slice: "single_tool",
+          user_query: "Fetch Q3 quarterly revenue and EPS for NVDA.",
+          outcome: "fixed",
+        }),
+        makeSampleFixture({
+          id: "tf_test_034",
+          slice: "parallel_calls",
+          user_query: "Compare Q3 revenue for NVDA and AMD in parallel.",
+          base_output: {
+            ...baseReport.samples[0].base_output,
+            raw_text:
+              '[{"name":"get_equity_fundamentals","arguments":{"ticker":"NVDA","period":"Q3"}}]',
+            strict_json_valid: true,
+            strict_schema_valid: true,
+            lenient_extraction_mode: "raw_json",
+            ast_diff: [
+              {
+                call_index: 1,
+                tool_name: "get_equity_fundamentals",
+                path: "call[1]",
+                status: "missing_call",
+                expected: "get_equity_fundamentals",
+                actual: undefined,
+              },
+            ],
+          },
+          outcome: "fixed",
+        }),
+        makeSampleFixture({
+          id: "tf_test_047",
+          slice: "abstention",
+          user_query: "Write a short haiku about autumn leaves.",
+          expected_calls: [],
+          base_output: {
+            ...baseReport.samples[0].base_output,
+            raw_text:
+              '[{"name":"get_equity_fundamentals","arguments":{"ticker":"LEAF","period":"Q3"}}]',
+            strict_json_valid: true,
+            strict_schema_valid: true,
+            lenient_extraction_mode: "raw_json",
+            exact_call_match: false,
+            ast_diff: [
+              {
+                call_index: 0,
+                tool_name: "get_equity_fundamentals",
+                path: "call[0]",
+                status: "extra_call",
+                expected: undefined,
+                actual: "get_equity_fundamentals",
+              },
+            ],
+          },
+          finetuned_output: {
+            ...baseReport.samples[1].finetuned_output,
+            raw_text: "[]",
+            strict_json_valid: true,
+            strict_schema_valid: true,
+            lenient_extracted_calls: [],
+            lenient_extraction_mode: "raw_json",
+            exact_call_match: true,
+            ast_diff: [],
+          },
+          outcome: "fixed",
+        }),
+      ],
+    };
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const heroDemo = container.querySelector<HTMLElement>(
+      "#hero-interactive-demo",
+    )!;
+    expect(heroDemo).not.toBeNull();
+
+    const tabs = within(heroDemo).getAllByRole("tab");
+    expect(tabs).toHaveLength(4);
+    expect(tabs[0]).toHaveTextContent(/1\.\s*Stops Fake Fields/i);
+    expect(tabs[1]).toHaveTextContent(/2\.\s*Drops Chatty Wrapper/i);
+    expect(tabs[2]).toHaveTextContent(/3\.\s*Runs Parallel Calls/i);
+    expect(tabs[3]).toHaveTextContent(/4\.\s*Knows When to Refuse/i);
+
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(heroDemo.textContent).toContain("SFO to NRT");
+
+    // Switch to Tab 2 (Drops Chatty Wrapper)
+    fireEvent.click(tabs[1]);
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(heroDemo.textContent).toContain("NVDA");
+
+    // Switch to Tab 3 (Runs Parallel Calls)
+    fireEvent.click(tabs[2]);
+    expect(tabs[2]).toHaveAttribute("aria-selected", "true");
+    expect(heroDemo.textContent).toContain("NVDA and AMD in parallel");
+
+    // Switch to Tab 4 (Knows When to Refuse) and inspect full diff in #forensic-50
+    fireEvent.click(tabs[3]);
+    expect(tabs[3]).toHaveAttribute("aria-selected", "true");
+    expect(heroDemo.textContent).toContain("haiku about autumn leaves");
+
+    const inspectBtn = container.querySelector<HTMLButtonElement>(
+      "#hero-inspect-diff-btn",
+    )!;
+    expect(inspectBtn).not.toBeNull();
+    fireEvent.click(inspectBtn);
+
+    const forensicSection = container.querySelector<HTMLElement>("#forensic-50")!;
+    expect(
+      forensicSection.querySelector(
+        '.sample-row-btn[data-sample-id="tf_test_047"][aria-current="true"]',
+      ),
+    ).not.toBeNull();
+
+    // Clicking primary hero CTA #hero-explore-examples-btn selects preferred fixed sample tf_test_024
+    const exploreBtn = container.querySelector<HTMLButtonElement>(
+      "#hero-explore-examples-btn",
+    )!;
+    expect(exploreBtn).not.toBeNull();
+    fireEvent.click(exploreBtn);
+
+    expect(
+      forensicSection.querySelector(
+        '.sample-row-btn[data-sample-id="tf_test_024"][aria-current="true"]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it("renders HowItWorksGuide (#how-it-works) 3 steps, opens #live-gpu-drawer via #guide-open-drawer-btn, and closes via #close-and-browse-btn", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const guideSection =
+      container.querySelector<HTMLElement>("#how-it-works")!;
+    expect(guideSection).not.toBeNull();
+    expect(
+      within(guideSection).getByRole("heading", {
+        name: "How to use ToolForge in 3 steps.",
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      within(guideSection).getByText("Compare 50 Pre-Run Prompts"),
+    ).toBeInTheDocument();
+    expect(
+      within(guideSection).getByText("Train Your Own Model for Free"),
+    ).toBeInTheDocument();
+    expect(
+      within(guideSection).getByText("Test Your Own Custom Prompts"),
+    ).toBeInTheDocument();
+
+    const jumpBtn = container.querySelector<HTMLButtonElement>(
+      "#guide-jump-examples-btn",
+    );
+    expect(jumpBtn).not.toBeNull();
+    fireEvent.click(jumpBtn!);
+
+    const openDrawerGuideBtn = container.querySelector<HTMLButtonElement>(
+      "#guide-open-drawer-btn",
+    )!;
+    expect(openDrawerGuideBtn).not.toBeNull();
+
+    const dialog =
+      container.querySelector<HTMLDialogElement>("#live-gpu-drawer")!;
+    expect(dialog.open).toBe(false);
+
+    fireEvent.click(openDrawerGuideBtn);
+    expect(dialog.open).toBe(true);
+
+    const onboardingList = dialog.querySelector("ol.drawer-onboarding-steps");
+    expect(onboardingList).not.toBeNull();
+    expect(onboardingList!.querySelectorAll("li")).toHaveLength(3);
+
+    const closeAndBrowseBtn = container.querySelector<HTMLButtonElement>(
+      "#close-and-browse-btn",
+    )!;
+    expect(closeAndBrowseBtn).not.toBeNull();
+    expect(closeAndBrowseBtn).toHaveTextContent("Close & Browse 50 Examples");
+
+    fireEvent.click(closeAndBrowseBtn);
+    expect(dialog.open).toBe(false);
+  });
+
+  it("renders plain-English KPI explanations (.kpi-meaning) in #kpi-section and human provenance note (.provenance-human-note)", () => {
+    const report = makeBenchmarkReportFixture(false);
+    const metrics = makeTrainingMetricsFixture(false);
+
+    const { container } = render(
+      <App initialReport={report} initialMetrics={metrics} />,
+    );
+
+    const provenanceNote = container.querySelector(
+      "#provenance-banner .provenance-human-note",
+    );
+    expect(provenanceNote).not.toBeNull();
+    expect(provenanceNote!.textContent).toContain("no GPU or login needed");
+
+    const kpiSection = container.querySelector<HTMLElement>("#kpi-section");
+    expect(kpiSection).not.toBeNull();
+    expect(
+      kpiSection!.querySelectorAll(".kpi-card .kpi-meaning"),
+    ).toHaveLength(6);
   });
 });
