@@ -1,0 +1,1113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://toolforge.dev/schemas/v1/schemas.json",
+  "title": "ToolForge Phase 1 Canonical Data, Telemetry & Benchmark Schemas",
+  "description": "Draft 2020-12 JSON Schema registry governing DatasetSample, TrainingMetrics, and BenchmarkReport artifacts across Python CLI/eval and React Comparison Workbench.",
+  "$defs": {
+    "Sha256Hex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Lowercase 64-character hexadecimal SHA-256 digest."
+    },
+    "SliceName": {
+      "type": "string",
+      "enum": [
+        "single_tool",
+        "multi_tool_selection",
+        "parallel_calls",
+        "abstention"
+      ],
+      "description": "Canonical evaluation/curation failure-mode slice."
+    },
+    "OutcomeCategory": {
+      "type": "string",
+      "enum": [
+        "fixed",
+        "both_pass",
+        "both_fail",
+        "regressed"
+      ],
+      "description": "Sample-level Base -> Fine-Tuned transition outcome under primary exact_call_match + strict_schema_valid gate."
+    },
+    "JsonSchemaParameterObject": {
+      "type": "object",
+      "required": [
+        "type",
+        "properties"
+      ],
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "ToolDefinition": {
+      "type": "object",
+      "required": [
+        "name",
+        "description",
+        "parameters"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+          "description": "Canonicalized tool identifier."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "parameters": {
+          "$ref": "#/$defs/JsonSchemaParameterObject"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolCall": {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$"
+        },
+        "arguments": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DatasetSample": {
+      "type": "object",
+      "title": "DatasetSample",
+      "description": "Single normalized record in data/processed/{train_2500,val_150,test_50}.jsonl.",
+      "required": [
+        "id",
+        "slice",
+        "source_dataset",
+        "source_row_id",
+        "user_query",
+        "tools",
+        "expected_calls",
+        "template_fingerprint",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^tf_(train|val|test)_[0-9]{3,4}$"
+        },
+        "slice": {
+          "$ref": "#/$defs/SliceName"
+        },
+        "source_dataset": {
+          "type": "string",
+          "enum": [
+            "Team-ACE/ToolACE",
+            "glaiveai/glaive-function-calling-v2",
+            "MadeAgents/xlam-irrelevance-7.5k",
+            "NousResearch/hermes-function-calling-v1"
+          ]
+        },
+        "source_row_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "user_query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "tools": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/ToolDefinition"
+          }
+        },
+        "expected_calls": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/ToolCall"
+          }
+        },
+        "template_fingerprint": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TrainStepLog": {
+      "type": "object",
+      "required": [
+        "step",
+        "epoch",
+        "loss",
+        "grad_norm",
+        "lr"
+      ],
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "epoch": {
+          "type": "number",
+          "minimum": 0
+        },
+        "loss": {
+          "type": "number",
+          "minimum": 0
+        },
+        "grad_norm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lr": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "EvalStepLog": {
+      "type": "object",
+      "required": [
+        "step",
+        "epoch",
+        "eval_loss"
+      ],
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "epoch": {
+          "type": "number",
+          "minimum": 0
+        },
+        "eval_loss": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "LoraConfigTelemetry": {
+      "type": "object",
+      "required": [
+        "r",
+        "lora_alpha",
+        "lora_dropout",
+        "bias",
+        "target_modules",
+        "trainable_params",
+        "total_params",
+        "trainable_pct"
+      ],
+      "properties": {
+        "r": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lora_alpha": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lora_dropout": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bias": {
+          "type": "string",
+          "enum": [
+            "none",
+            "all",
+            "lora_only"
+          ]
+        },
+        "target_modules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "trainable_params": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_params": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trainable_pct": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "TrainingHyperparameters": {
+      "type": "object",
+      "required": [
+        "per_device_train_batch_size",
+        "gradient_accumulation_steps",
+        "effective_batch_size",
+        "learning_rate",
+        "lr_scheduler_type",
+        "warmup_ratio",
+        "num_train_epochs",
+        "weight_decay",
+        "optim",
+        "max_seq_length",
+        "completion_only_loss"
+      ],
+      "properties": {
+        "per_device_train_batch_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gradient_accumulation_steps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "effective_batch_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "learning_rate": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lr_scheduler_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "warmup_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "warmup_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "num_train_epochs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "weight_decay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_grad_norm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "optim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_seq_length": {
+          "type": "integer",
+          "minimum": 128
+        },
+        "completion_only_loss": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TrainingDatasetStats": {
+      "type": "object",
+      "required": [
+        "train_samples",
+        "val_samples",
+        "train_sha256",
+        "val_sha256"
+      ],
+      "properties": {
+        "train_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "val_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "train_sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "val_sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TrainingMetrics": {
+      "type": "object",
+      "title": "TrainingMetrics",
+      "description": "Step-level QLoRA training & validation telemetry written to artifacts/training_metrics.json.",
+      "required": [
+        "is_placeholder",
+        "run_id",
+        "created_at",
+        "base_model",
+        "quantized_model_id",
+        "adapter_repo_id",
+        "seed",
+        "gpu_name",
+        "compute_dtype",
+        "wall_time_sec",
+        "peak_train_vram_mb",
+        "dataset_stats",
+        "hyperparameters",
+        "lora_config",
+        "train_steps",
+        "eval_steps"
+      ],
+      "properties": {
+        "is_placeholder": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "base_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantized_model_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adapter_repo_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "gpu_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "compute_dtype": {
+          "type": "string",
+          "enum": [
+            "float16",
+            "bfloat16"
+          ]
+        },
+        "wall_time_sec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peak_train_vram_mb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dataset_stats": {
+          "$ref": "#/$defs/TrainingDatasetStats"
+        },
+        "hyperparameters": {
+          "$ref": "#/$defs/TrainingHyperparameters"
+        },
+        "lora_config": {
+          "$ref": "#/$defs/LoraConfigTelemetry"
+        },
+        "train_steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/TrainStepLog"
+          }
+        },
+        "eval_steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/EvalStepLog"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "PercentageValue": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "PercentageDelta": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100
+    },
+    "MetricAggregate": {
+      "type": "object",
+      "required": [
+        "strict_json_valid_pct",
+        "schema_valid_pct",
+        "strict_exact_call_match_pct",
+        "lenient_parse_valid_pct",
+        "tool_selection_acc_pct",
+        "arg_micro_precision_pct",
+        "arg_micro_recall_pct",
+        "arg_micro_f1_pct",
+        "abstention_acc_pct",
+        "exact_call_match_pct",
+        "latency_p50_ms",
+        "latency_p95_ms",
+        "tokens_per_sec",
+        "peak_vram_mb"
+      ],
+      "properties": {
+        "strict_json_valid_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "schema_valid_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "strict_exact_call_match_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "lenient_parse_valid_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "tool_selection_acc_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "arg_micro_precision_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "arg_micro_recall_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "arg_micro_f1_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "abstention_acc_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "exact_call_match_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "latency_p50_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "latency_p95_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tokens_per_sec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "peak_vram_mb": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "MetricDeltaAggregate": {
+      "type": "object",
+      "description": "Signed deltas (finetuned - base) across all top-level summary metrics.",
+      "required": [
+        "strict_json_valid_pct",
+        "schema_valid_pct",
+        "strict_exact_call_match_pct",
+        "lenient_parse_valid_pct",
+        "tool_selection_acc_pct",
+        "arg_micro_precision_pct",
+        "arg_micro_recall_pct",
+        "arg_micro_f1_pct",
+        "abstention_acc_pct",
+        "exact_call_match_pct",
+        "latency_p50_ms",
+        "latency_p95_ms",
+        "tokens_per_sec",
+        "peak_vram_mb"
+      ],
+      "properties": {
+        "strict_json_valid_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "schema_valid_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "strict_exact_call_match_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "lenient_parse_valid_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "tool_selection_acc_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "arg_micro_precision_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "arg_micro_recall_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "arg_micro_f1_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "abstention_acc_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "exact_call_match_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "latency_p50_ms": {
+          "type": "number"
+        },
+        "latency_p95_ms": {
+          "type": "number"
+        },
+        "tokens_per_sec": {
+          "type": "number"
+        },
+        "peak_vram_mb": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SliceMetricAggregate": {
+      "type": "object",
+      "required": [
+        "strict_json_valid_pct",
+        "schema_valid_pct",
+        "lenient_parse_valid_pct",
+        "tool_selection_acc_pct",
+        "arg_micro_f1_pct",
+        "exact_call_match_pct",
+        "latency_p50_ms"
+      ],
+      "properties": {
+        "strict_json_valid_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "schema_valid_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "lenient_parse_valid_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "tool_selection_acc_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "arg_micro_f1_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Null only on abstention slice when both expected and predicted argument sets are empty (0/0), or 100.0 by convention when defined."
+        },
+        "exact_call_match_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "latency_p50_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SliceMetricDeltaAggregate": {
+      "type": "object",
+      "required": [
+        "strict_json_valid_pct",
+        "schema_valid_pct",
+        "lenient_parse_valid_pct",
+        "tool_selection_acc_pct",
+        "arg_micro_f1_pct",
+        "exact_call_match_pct",
+        "latency_p50_ms"
+      ],
+      "properties": {
+        "strict_json_valid_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "schema_valid_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "lenient_parse_valid_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "tool_selection_acc_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "arg_micro_f1_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -100,
+          "maximum": 100
+        },
+        "exact_call_match_pct": {
+          "$ref": "#/$defs/PercentageDelta"
+        },
+        "latency_p50_ms": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OutcomeTransitionCounts": {
+      "type": "object",
+      "required": [
+        "fixed",
+        "both_pass",
+        "both_fail",
+        "regressed"
+      ],
+      "properties": {
+        "fixed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "both_pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "both_fail": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "regressed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SliceBreakdownEntry": {
+      "type": "object",
+      "required": [
+        "sample_count",
+        "base",
+        "finetuned",
+        "deltas",
+        "outcomes"
+      ],
+      "properties": {
+        "sample_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base": {
+          "$ref": "#/$defs/SliceMetricAggregate"
+        },
+        "finetuned": {
+          "$ref": "#/$defs/SliceMetricAggregate"
+        },
+        "deltas": {
+          "$ref": "#/$defs/SliceMetricDeltaAggregate"
+        },
+        "outcomes": {
+          "$ref": "#/$defs/OutcomeTransitionCounts"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AstDiffEntry": {
+      "type": "object",
+      "required": [
+        "call_index",
+        "tool_name",
+        "path",
+        "status",
+        "expected",
+        "actual"
+      ],
+      "properties": {
+        "call_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tool_name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "description": "Dot/bracket path to leaf key-value or '$' for call-level mismatch."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "match",
+            "missing_key",
+            "extra_key",
+            "value_mismatch",
+            "type_mismatch",
+            "wrong_tool",
+            "missing_call",
+            "extra_call"
+          ]
+        },
+        "expected": {},
+        "actual": {}
+      },
+      "additionalProperties": false
+    },
+    "ModelSampleOutput": {
+      "type": "object",
+      "required": [
+        "raw_text",
+        "strict_json_valid",
+        "strict_schema_valid",
+        "lenient_extracted_calls",
+        "lenient_extraction_mode",
+        "schema_errors",
+        "tool_selection_match",
+        "arg_tp",
+        "arg_fp",
+        "arg_fn",
+        "arg_f1_pct",
+        "exact_call_match",
+        "ast_diff",
+        "latency_ms",
+        "generated_tokens"
+      ],
+      "properties": {
+        "raw_text": {
+          "type": "string"
+        },
+        "strict_json_valid": {
+          "type": "boolean"
+        },
+        "strict_schema_valid": {
+          "type": "boolean"
+        },
+        "lenient_extracted_calls": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ToolCall"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lenient_extraction_mode": {
+          "type": "string",
+          "enum": [
+            "raw_json",
+            "markdown_fence",
+            "tool_call_xml",
+            "bracket_array",
+            "failed"
+          ]
+        },
+        "schema_errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tool_selection_match": {
+          "type": "boolean"
+        },
+        "arg_tp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "arg_fp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "arg_fn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "arg_f1_pct": {
+          "$ref": "#/$defs/PercentageValue"
+        },
+        "exact_call_match": {
+          "type": "boolean"
+        },
+        "ast_diff": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AstDiffEntry"
+          }
+        },
+        "latency_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "generated_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SampleEvaluation": {
+      "type": "object",
+      "required": [
+        "id",
+        "slice",
+        "user_query",
+        "tools",
+        "expected_calls",
+        "base_output",
+        "finetuned_output",
+        "outcome"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^tf_test_[0-9]{3,4}$"
+        },
+        "slice": {
+          "$ref": "#/$defs/SliceName"
+        },
+        "user_query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tools": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ToolDefinition"
+          }
+        },
+        "expected_calls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ToolCall"
+          }
+        },
+        "base_output": {
+          "$ref": "#/$defs/ModelSampleOutput"
+        },
+        "finetuned_output": {
+          "$ref": "#/$defs/ModelSampleOutput"
+        },
+        "outcome": {
+          "$ref": "#/$defs/OutcomeCategory"
+        }
+      },
+      "additionalProperties": false
+    },
+    "BenchmarkMetadata": {
+      "type": "object",
+      "required": [
+        "is_placeholder",
+        "report_version",
+        "evaluated_at",
+        "base_model",
+        "quantized_model_id",
+        "adapter_repo",
+        "gpu_name",
+        "quantization",
+        "decoding",
+        "sample_count",
+        "test_set_sha256"
+      ],
+      "properties": {
+        "is_placeholder": {
+          "type": "boolean"
+        },
+        "report_version": {
+          "const": "1.0.0"
+        },
+        "evaluated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "base_model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantized_model_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adapter_repo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gpu_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quantization": {
+          "type": "string",
+          "enum": [
+            "nf4-4bit",
+            "fp16",
+            "bf16",
+            "mock-cpu"
+          ]
+        },
+        "decoding": {
+          "type": "object",
+          "required": [
+            "do_sample",
+            "temperature",
+            "max_new_tokens",
+            "warmup_samples"
+          ],
+          "properties": {
+            "do_sample": {
+              "const": false
+            },
+            "temperature": {
+              "const": 0.0
+            },
+            "max_new_tokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "warmup_samples": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "sample_count": {
+          "const": 50
+        },
+        "test_set_sha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        }
+      },
+      "additionalProperties": false
+    },
+    "BenchmarkReport": {
+      "type": "object",
+      "title": "BenchmarkReport",
+      "description": "50-sample Base vs. Fine-Tuned evaluation report written to artifacts/benchmark_report.json.",
+      "required": [
+        "metadata",
+        "summary",
+        "by_slice",
+        "samples"
+      ],
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/BenchmarkMetadata"
+        },
+        "summary": {
+          "type": "object",
+          "required": [
+            "base",
+            "finetuned",
+            "deltas",
+            "outcomes"
+          ],
+          "properties": {
+            "base": {
+              "$ref": "#/$defs/MetricAggregate"
+            },
+            "finetuned": {
+              "$ref": "#/$defs/MetricAggregate"
+            },
+            "deltas": {
+              "$ref": "#/$defs/MetricDeltaAggregate"
+            },
+            "outcomes": {
+              "$ref": "#/$defs/OutcomeTransitionCounts"
+            }
+          },
+          "additionalProperties": false
+        },
+        "by_slice": {
+          "type": "object",
+          "required": [
+            "single_tool",
+            "multi_tool_selection",
+            "parallel_calls",
+            "abstention"
+          ],
+          "properties": {
+            "single_tool": {
+              "$ref": "#/$defs/SliceBreakdownEntry"
+            },
+            "multi_tool_selection": {
+              "$ref": "#/$defs/SliceBreakdownEntry"
+            },
+            "parallel_calls": {
+              "$ref": "#/$defs/SliceBreakdownEntry"
+            },
+            "abstention": {
+              "$ref": "#/$defs/SliceBreakdownEntry"
+            }
+          },
+          "additionalProperties": false
+        },
+        "samples": {
+          "type": "array",
+          "minItems": 50,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/SampleEvaluation"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DatasetSample"
+    },
+    {
+      "$ref": "#/$defs/TrainingMetrics"
+    },
+    {
+      "$ref": "#/$defs/BenchmarkReport"
+    }
+  ]
+}

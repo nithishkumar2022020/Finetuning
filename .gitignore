@@ -1,0 +1,37 @@
+# Secrets, environment files & Cloudflare Wrangler local secrets (NEVER commit)
+.env
+.env.*
+**/.env
+**/.env.*
+.dev.vars
+.dev.vars.*
+**/.dev.vars*
+*credentials*.json
+*service-account*.json
+*.pem
+*.key
+
+# Model checkpoints, quantized weights & training scratch (published to HF Hub, never Git)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+outputs/
+wandb/
+unsloth_compiled_cache/
+
+# Python & Node build/test caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.DS_Store
+**/.DS_Store
+node_modules/
+dashboard/dist/
+.wrangler/

@@ -1,0 +1,87 @@
+{
+  "seed": 42,
+  "created_at": "2026-12-29T14:25:13.435895Z",
+  "test_set_sha256": "e58c3b0b053f5aa54aacb8cfe92ca40803a57bf3087067825b5ba61b5a1c6c83",
+  "val_sha256": "d759ba3c55337fb54f8880e8061d6f83e0c9503edd08beac1e3faf9f082cda20",
+  "train_sha256": "7d3cad5c29bf944e97e2b62398338d389a168d69090dc12e2b1547184602c4b0",
+  "counts": {
+    "train": 2500,
+    "val": 150,
+    "test": 50
+  },
+  "slice_counts": {
+    "train": {
+      "single_tool": 600,
+      "multi_tool_selection": 700,
+      "parallel_calls": 600,
+      "abstention": 600
+    },
+    "val": {
+      "single_tool": 36,
+      "multi_tool_selection": 42,
+      "parallel_calls": 36,
+      "abstention": 36
+    },
+    "test": {
+      "single_tool": 12,
+      "multi_tool_selection": 14,
+      "parallel_calls": 12,
+      "abstention": 12
+    }
+  },
+  "source_counts": {
+    "train": {
+      "MadeAgents/xlam-irrelevance-7.5k": 600,
+      "Team-ACE/ToolACE": 1646,
+      "glaiveai/glaive-function-calling-v2": 254
+    },
+    "val": {
+      "MadeAgents/xlam-irrelevance-7.5k": 36,
+      "Team-ACE/ToolACE": 98,
+      "glaiveai/glaive-function-calling-v2": 16
+    },
+    "test": {
+      "MadeAgents/xlam-irrelevance-7.5k": 12,
+      "Team-ACE/ToolACE": 34,
+      "glaiveai/glaive-function-calling-v2": 4
+    }
+  },
+  "leakage_audit": {
+    "zero_leakage": true,
+    "passed": true,
+    "split_counts": {
+      "train": 2500,
+      "val": 150,
+      "test": 50
+    },
+    "unique_sha256_counts": {
+      "train": 2500,
+      "val": 150,
+      "test": 50
+    },
+    "unique_fingerprint_counts": {
+      "train": 2394,
+      "val": 145,
+      "test": 50
+    },
+    "within_split_duplicate_count": 0,
+    "within_split_duplicate_sha256": {
+      "train": [],
+      "val": [],
+      "test": []
+    },
+    "cross_split_sha256_overlap_count": 0,
+    "train_val_sha256_overlap": [],
+    "train_test_sha256_overlap": [],
+    "val_test_sha256_overlap": [],
+    "cross_split_fingerprint_overlap_count": 0,
+    "train_val_fingerprint_overlap": [],
+    "train_test_fingerprint_overlap": [],
+    "val_test_fingerprint_overlap": []
+  },
+  "byte_sizes": {
+    "train": 4737480,
+    "val": 290839,
+    "test": 95380
+  }
+}
