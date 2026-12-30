@@ -8,6 +8,8 @@ export default defineConfig({
       output: {
         manualChunks: {
           "recharts-vendor": ["recharts"],
+          "react-vendor": ["react-dom/client", "react/jsx-runtime", "scheduler"],
+          "icons-vendor": ["lucide-react"],
         },
       },
     },
