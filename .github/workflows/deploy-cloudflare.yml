@@ -2,7 +2,7 @@ name: Deploy Workbench to Cloudflare Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
